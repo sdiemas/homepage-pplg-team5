@@ -4,13 +4,19 @@ namespace App\Imports;
 
 use App\Models\User;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithValidation;
+use Maatwebsite\Excel\Concerns\SkipsOnFailure;
+use Maatwebsite\Excel\Concerns\SkipsFailures;
 
-class UsersImport implements ToModel, WithHeadingRow
+class UsersImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFailure
 {
+    use SkipsFailures;
+
     /**
-     * Struktur kolom di Excel (heading):
+     * Struktur kolom Excel (heading):
      * username | nama | kelas | password | role
      */
     public function model(array $row)
@@ -28,33 +34,37 @@ class UsersImport implements ToModel, WithHeadingRow
             $kelas = null;
         }
 
-        $payload = [
-            'nama'  => $row['nama'] ?? null,
-            'kelas' => $kelas,
-            'role'  => $role,
-        ];
-
         $passwordRaw = $row['password'] ?? null;
 
-        $user = User::where('username', $username)->first();
+        // Baris yang duplikat akan "failure" karena unique() -> otomatis diskip, bukan update.
+        return new User([
+            'username' => $username,
+            'nama'     => $row['nama'] ?? null,
+            'kelas'    => $kelas,
+            'role'     => $role,
+            'password' => Hash::make(!empty($passwordRaw) ? $passwordRaw : '12345678'),
+        ]);
+    }
 
-        if ($user) {
-            // update: jangan timpa kolom jadi null
-            $payload = array_filter($payload, fn($v) => $v !== null);
+    public function rules(): array
+    {
+        return [
+            '*.username' => [
+                'required',
+                Rule::unique('users', 'username'), // ✅ duplikat -> failure -> diskip
+            ],
+            '*.nama' => ['required'],
+            '*.role' => ['nullable', Rule::in(['admin', 'siswa'])],
+        ];
+    }
 
-            // update password hanya kalau diisi
-            if (!empty($passwordRaw)) {
-                $payload['password'] = Hash::make($passwordRaw);
-            }
-
-            $user->update($payload);
-            return $user;
-        }
-
-        // create baru
-        $payload['username'] = $username;
-        $payload['password'] = Hash::make(!empty($passwordRaw) ? $passwordRaw : '12345678');
-
-        return new User($payload);
+    public function customValidationMessages(): array
+    {
+        return [
+            '*.username.required' => 'Username wajib diisi',
+            '*.username.unique'   => 'Data sudah ada (username sudah terdaftar) — diskip',
+            '*.nama.required'     => 'Nama wajib diisi',
+            '*.role.in'           => 'Role harus admin atau siswa',
+        ];
     }
 }

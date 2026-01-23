@@ -9,6 +9,7 @@ class Staff extends Model
     protected $table = 'staffs';
 
     protected $fillable = [
+        'nip',     
         'name',
         'position',
         'photo',

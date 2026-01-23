@@ -7,24 +7,29 @@ use App\Models\Staff;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
+/* ===== IMPORT EXPORT ===== */
+use Maatwebsite\Excel\Facades\Excel;
+use App\Exports\StaffExport;
+use App\Imports\StaffImport;
+use Throwable;
+
 class StaffController extends Controller
 {
     public function index(Request $request)
     {
-        // ambil keyword, trim biar ga ada spasi aneh
         $search = trim($request->get('q', ''));
 
         $staffs = Staff::query()
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($q2) use ($search) {
-                    // ✅ PREFIX ONLY (inisial depan)
-                    $q2->where('name', 'like', "{$search}%")
+                    $q2->where('nip', 'like', "{$search}%")
+                       ->orWhere('name', 'like', "{$search}%")
                        ->orWhere('position', 'like', "{$search}%");
                 });
             })
             ->orderBy('name')
-            ->paginate(12)
-            ->withQueryString(); // biar ?q= ikut saat pagination
+            ->paginate(15)
+            ->withQueryString();
 
         return view('admin.staffs.index', compact('staffs', 'search'));
     }
@@ -37,6 +42,7 @@ class StaffController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'nip'      => 'required|string|max:30|unique:staff,nip',
             'name'     => 'required|string|max:255',
             'position' => 'required|string|max:255',
             'photo'    => 'nullable|image|max:2048',
@@ -61,6 +67,7 @@ class StaffController extends Controller
     public function update(Request $request, Staff $staff)
     {
         $validated = $request->validate([
+            'nip'      => 'required|string|max:30|unique:staff,nip,' . $staff->id,
             'name'     => 'required|string|max:255',
             'position' => 'required|string|max:255',
             'photo'    => 'nullable|image|max:2048',
@@ -91,5 +98,40 @@ class StaffController extends Controller
         return redirect()
             ->route('admin.staffs.index')
             ->with('success', 'Data guru berhasil dihapus.');
+    }
+
+    /* =====================================================
+       =================== EXPORT STAFF ====================
+       ===================================================== */
+    public function export(Request $request)
+    {
+        return Excel::download(
+            new StaffExport($request->get('q')),
+            'data-staff.xlsx'
+        );
+    }
+
+    /* =====================================================
+       =================== IMPORT STAFF ====================
+       ===================================================== */
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|mimes:xlsx,xls|max:10240', // 10MB
+        ]);
+
+        try {
+            Excel::import(new StaffImport, $request->file('file'));
+
+            return redirect()
+                ->route('admin.staffs.index')
+                ->with('success', 'Import selesai. Data staff berhasil diproses.');
+        } catch (Throwable $e) {
+            return redirect()
+                ->route('admin.staffs.index')
+                ->withErrors([
+                    'file' => 'Import gagal. Pastikan format file sesuai template. (' . $e->getMessage() . ')'
+                ]);
+        }
     }
 }

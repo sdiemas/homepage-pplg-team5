@@ -3,17 +3,10 @@
 @section('title', 'Edit Proyek - PPLG')
 
 @push('styles')
-<!-- Quill Editor CSS -->
 <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
 <style>
-    .ql-editor {
-        min-height: 200px;
-        max-height: 400px;
-        overflow-y: auto;
-    }
-    .ql-container {
-        font-size: 14px;
-    }
+    .ql-editor { min-height: 200px; max-height: 400px; overflow-y: auto; }
+    .ql-container { font-size: 14px; }
 </style>
 @endpush
 
@@ -23,9 +16,7 @@
     <div class="flex items-center justify-between mb-6">
         <div>
             <h1 class="text-2xl font-bold text-gray-800">Edit Proyek</h1>
-            <p class="text-sm text-gray-500 mt-1">
-                Perbarui data proyek aplikasi / website kamu.
-            </p>
+            <p class="text-sm text-gray-500 mt-1">Perbarui data proyek aplikasi / website kamu.</p>
         </div>
 
         <a href="{{ route('siswa.proyek.index') }}"
@@ -49,7 +40,8 @@
     @endif
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6 md:p-8">
-        <form action="{{ route('siswa.proyek.update', $proyek->slug ?? $proyek->id) }}" method="POST" enctype="multipart/form-data" class="space-y-6" id="proyekForm">
+        <form action="{{ route('siswa.proyek.update', $proyek->slug ?? $proyek->id) }}"
+              method="POST" enctype="multipart/form-data" class="space-y-6" id="proyekForm">
             @csrf
             @method('PUT')
 
@@ -63,63 +55,48 @@
                        value="{{ old('judul', $proyek->judul) }}" required>
             </div>
 
-            {{-- Nama Siswa --}}
-            <div>
-                <label for="nama_siswa" class="block text-sm font-semibold text-gray-700 mb-1">
-                    Nama Siswa <span class="text-red-500">*</span>
-                </label>
-                <input type="text" id="nama_siswa" name="nama_siswa"
-                       class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
-                       value="{{ old('nama_siswa', $proyek->nama_siswa) }}" required>
-            </div>
-
-            {{-- Grid: Kelas & NIS --}}
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {{-- Nama/Kelas/NIS (Auto & readonly) --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                    <label for="kelas" class="block text-sm font-semibold text-gray-700 mb-1">
-                        Kelas <span class="text-red-500">*</span>
-                    </label>
-                    <input type="text" id="kelas" name="kelas"
-                           class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
-                           value="{{ old('kelas', $proyek->kelas) }}" required>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Siswa</label>
+                    <input type="text" name="nama_siswa"
+                           class="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm bg-gray-50 text-gray-700"
+                           value="{{ old('nama_siswa', $prefill['nama_siswa'] ?? $proyek->nama_siswa) }}" readonly>
                 </div>
-
                 <div>
-                    <label for="nis" class="block text-sm font-semibold text-gray-700 mb-1">
-                        NIS <span class="text-red-500">*</span>
-                    </label>
-                    <input type="text" id="nis" name="nis"
-                           class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
-                           value="{{ old('nis', $proyek->nis) }}" required>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Kelas</label>
+                    <input type="text" name="kelas"
+                           class="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm bg-gray-50 text-gray-700"
+                           value="{{ old('kelas', $prefill['kelas'] ?? $proyek->kelas) }}" readonly>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">NIS</label>
+                    <input type="text" name="nis"
+                           class="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm bg-gray-50 text-gray-700"
+                           value="{{ old('nis', $prefill['nis'] ?? $proyek->nis) }}" readonly>
                 </div>
             </div>
 
             {{-- Deskripsi Singkat --}}
             <div>
-                <label for="deskripsi_singkat" class="block text-sm font-semibold text-gray-700 mb-1">
-                    Deskripsi Singkat
-                </label>
+                <label for="deskripsi_singkat" class="block text-sm font-semibold text-gray-700 mb-1">Deskripsi Singkat</label>
                 <input type="text" id="deskripsi_singkat" name="deskripsi_singkat"
                        class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
                        value="{{ old('deskripsi_singkat', $proyek->deskripsi_singkat) }}">
                 <p class="text-xs text-gray-400 mt-1">Ditampilkan di card proyek dan hero detail (jika diisi).</p>
             </div>
 
-            {{-- Deskripsi Lengkap dengan Quill Editor --}}
+            {{-- Deskripsi Lengkap (Quill text-only) --}}
             <div>
-                <label for="deskripsi" class="block text-sm font-semibold text-gray-700 mb-1">
-                    Deskripsi Lengkap
-                </label>
+                <label class="block text-sm font-semibold text-gray-700 mb-1">Deskripsi Lengkap</label>
                 <div id="editorDeskripsi" class="bg-white rounded-lg border border-gray-300"></div>
                 <textarea id="deskripsi" name="deskripsi" class="hidden">{{ old('deskripsi', $proyek->deskripsi) }}</textarea>
-                <p class="text-xs text-gray-400 mt-1">Jelaskan detail proyek, fitur-fitur, teknologi yang digunakan, dsb.</p>
+                <p class="text-xs text-gray-400 mt-1">Text saja: tebal / miring / garis bawah.</p>
             </div>
 
             {{-- Link Demo --}}
             <div>
-                <label for="link_demo" class="block text-sm font-semibold text-gray-700 mb-1">
-                    Link Demo
-                </label>
+                <label for="link_demo" class="block text-sm font-semibold text-gray-700 mb-1">Link Demo</label>
                 <input type="url" id="link_demo" name="link_demo"
                        class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
                        value="{{ old('link_demo', $proyek->link_demo) }}">
@@ -127,11 +104,10 @@
 
             {{-- Thumbnail --}}
             <div>
-                <label for="thumbnail" class="block text-sm font-semibold text-gray-700 mb-1">
-                    Thumbnail Proyek
-                </label>
+                <label for="thumbnail" class="block text-sm font-semibold text-gray-700 mb-1">Thumbnail Proyek</label>
                 <input type="file" id="thumbnail" name="thumbnail" accept="image/*"
                        class="block w-full text-sm text-gray-700 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-teal-700 file:text-white hover:file:bg-teal-800">
+
                 @if($proyek->thumbnail)
                     <p class="text-xs text-gray-400 mt-1">
                         Thumbnail saat ini:
@@ -140,19 +116,8 @@
                         </a>
                     </p>
                 @endif
-                <p class="text-xs text-gray-400 mt-1">
-                    Disarankan rasio 16:9, maksimal 2MB.
-                </p>
-            </div>
 
-            {{-- Status publish --}}
-            <div class="flex items-center gap-2">
-                <input type="checkbox" id="is_published" name="is_published" value="1"
-                       class="w-4 h-4 text-teal-600 border-gray-300 rounded focus:ring-teal-500"
-                       {{ old('is_published', $proyek->is_published) ? 'checked' : '' }}>
-                <label for="is_published" class="text-sm text-gray-700">
-                    Tampilkan proyek ini di halaman publik (Online)
-                </label>
+                <p class="text-xs text-gray-400 mt-1">Disarankan rasio 16:9, maksimal 2MB.</p>
             </div>
 
             <div class="pt-4 flex justify-end gap-3">
@@ -171,39 +136,26 @@
 </div>
 
 @push('scripts')
-<!-- Quill Editor JS -->
 <script src="https://cdn.quilljs.com/1.3.6/quill.min.js"></script>
-
 <script>
-// Konfigurasi toolbar Quill
-const toolbarOptions = [
-    [{ 'header': [1, 2, 3, false] }],
-    ['bold', 'italic', 'underline', 'strike'],
-    [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-    [{ 'indent': '-1'}, { 'indent': '+1' }],
-    [{ 'align': [] }],
-    ['link', 'image'],
-    [{ 'color': [] }, { 'background': [] }],
-    ['clean']
-];
+    const toolbarOptions = [
+        ['bold', 'italic', 'underline', 'strike'],
+        [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+        ['clean']
+    ];
 
-// Inisialisasi Quill Editor
-const quillDeskripsi = new Quill('#editorDeskripsi', {
-    theme: 'snow',
-    modules: { toolbar: toolbarOptions },
-    placeholder: 'Jelaskan detail proyek, fitur-fitur, teknologi yang digunakan, dsb.'
-});
+    const quillDeskripsi = new Quill('#editorDeskripsi', {
+        theme: 'snow',
+        modules: { toolbar: toolbarOptions },
+        placeholder: 'Tulis deskripsi proyek (text saja)...'
+    });
 
-// Load value awal dari textarea
-const oldDeskripsi = document.getElementById('deskripsi').value;
-if (oldDeskripsi) {
-    quillDeskripsi.root.innerHTML = oldDeskripsi;
-}
+    const oldDeskripsi = document.getElementById('deskripsi').value;
+    if (oldDeskripsi) quillDeskripsi.root.innerHTML = oldDeskripsi;
 
-// Sinkronisasi konten Quill ke textarea sebelum submit
-document.getElementById('proyekForm').onsubmit = function() {
-    document.getElementById('deskripsi').value = quillDeskripsi.root.innerHTML;
-};
+    document.getElementById('proyekForm').addEventListener('submit', function () {
+        document.getElementById('deskripsi').value = quillDeskripsi.root.innerHTML;
+    });
 </script>
 @endpush
 @endsection

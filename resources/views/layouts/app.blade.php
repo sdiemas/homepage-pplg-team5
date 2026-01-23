@@ -78,18 +78,10 @@
 
         /* NAV DARK MODE (di atas hero gelap) */
         .nav-dark .nav-color,
-        .nav-dark .nav-link-base {
-            color: #ffffff;
-        }
-        .nav-dark .nav-link-base:hover {
-            color: #FF8800;
-        }
-        .nav-dark .nav-link-active {
-            color: #FF8800;
-        }
-        .nav-dark .burger-line {
-            background-color: #ffffff;
-        }
+        .nav-dark .nav-link-base { color: #ffffff; }
+        .nav-dark .nav-link-base:hover { color: #FF8800; }
+        .nav-dark .nav-link-active { color: #FF8800; }
+        .nav-dark .burger-line { background-color: #ffffff; }
 
         .mobile-menu {
             max-height: 0;
@@ -126,11 +118,31 @@
         }
         .btn-login:hover::before { width:300px; height:300px; }
 
+        /* =========================
+           CONTAINER STANDAR (BARU)
+           - agar semua halaman bisa sejajar
+           ========================= */
+        :root{
+            --container-w: 1280px; /* setara max-w-screen-xl */
+            --container-px: 1.5rem; /* px-6 */
+        }
+        @media (min-width: 768px){
+            :root{
+                --container-px: 2rem; /* md:px-8 */
+            }
+        }
+
+        .page-container{
+            max-width: var(--container-w);
+            margin-left: auto;
+            margin-right: auto;
+            padding-left: var(--container-px);
+            padding-right: var(--container-px);
+        }
+
         /* FOOTER */
         @media (max-width: 767px) {
-            .footer-mobile-center {
-                text-align: center !important;
-            }
+            .footer-mobile-center { text-align: center !important; }
             .footer-logo-mobile {
                 display: block;
                 margin: 0 auto 1.5rem auto;
@@ -138,20 +150,17 @@
                 width: auto;
                 object-fit: contain;
             }
-            .footer-logo-desktop {
-                display: none;
-            }
+            .footer-logo-desktop { display: none; }
         }
 
         @media (min-width: 768px) {
-            .footer-logo-mobile {
-                display: none;
-            }
+            .footer-logo-mobile { display: none; }
             .footer-logo-desktop {
                 display: block;
                 height: 120px;
                 width: auto;
                 object-fit: contain;
+                margin-left: auto;
             }
         }
 
@@ -166,13 +175,15 @@
             line-height: 1.6;
         }
     </style>
+
+    @stack('styles')
 </head>
 
 <body class="m-0 font-poppins bg-gray-custom text-gray-800">
 
 <!-- HEADER / NAVBAR -->
 <header class="sticky top-4 z-50">
-    <nav class="max-w-screen-xl mx-auto px-6 md:px-8 mb-4">
+    <nav class="page-container mb-4">
         <div id="nav-wrapper" class="glass-nav w-full h-[75px] rounded-2xl px-4 md:px-6 flex justify-between items-center">
             @php
                 $navbarLogo = ($b && $b->logo_navbar)
@@ -202,18 +213,19 @@
                 </li>
                 <li>
                     <a href="{{ route('berita.index') }}"
-                       class="{{ request()->routeIs('news.*') ? 'nav-link-active' : 'nav-link-base' }} no-underline font-medium">
+                       class="{{ request()->routeIs('berita.*') ? 'nav-link-active' : 'nav-link-base' }} no-underline font-medium">
                         Berita
                     </a>
                 </li>
                 <li>
                     <a href="{{ route('gallery') }}"
-                       class="{{ request()->routeIs('gallery.*') ? 'nav-link-active' : 'nav-link-base' }} no-underline font-medium">
+                       class="{{ request()->routeIs('gallery') ? 'nav-link-active' : 'nav-link-base' }} no-underline font-medium">
                         Galeri
                     </a>
                 </li>
                 <li>
-                    <a href="{{ route('proyek.index') }}" class="nav-link-base no-underline font-medium">
+                    <a href="{{ route('proyek.index') }}"
+                       class="{{ request()->routeIs('proyek.*') ? 'nav-link-active' : 'nav-link-base' }} no-underline font-medium">
                         Proyek
                     </a>
                 </li>
@@ -275,18 +287,19 @@
                     </li>
                     <li>
                         <a href="{{ route('berita.index') }}"
-                           class="{{ request()->routeIs('news.*') ? 'text-orange-accent font-semibold' : 'text-gray-800' }} transition-colors hover:text-orange-accent">
+                           class="{{ request()->routeIs('berita.*') ? 'text-orange-accent font-semibold' : 'text-gray-800' }} transition-colors hover:text-orange-accent">
                             Berita
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('gallery') }}"
-                           class="{{ request()->routeIs('gallery.*') ? 'text-orange-accent font-semibold' : 'text-gray-800' }} transition-colors hover:text-orange-accent">
+                           class="{{ request()->routeIs('gallery') ? 'text-orange-accent font-semibold' : 'text-gray-800' }} transition-colors hover:text-orange-accent">
                             Galeri
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('proyek.index') }}" class="text-gray-800 transition-colors hover:text-orange-accent">
+                        <a href="{{ route('proyek.index') }}"
+                           class="{{ request()->routeIs('proyek.*') ? 'text-orange-accent font-semibold' : 'text-gray-800' }} transition-colors hover:text-orange-accent">
                             Proyek
                         </a>
                     </li>
@@ -332,8 +345,8 @@
     </nav>
 </header>
 
-<!-- CONTAINER -->
-<div class="max-w-screen-xl mx-auto px-6 md:px-8 py-4 md:py-8">
+<!-- CONTAINER (GLOBAL) -->
+<div class="page-container py-4 md:py-8">
     @yield('content')
 
     {{-- FOOTER --}}
@@ -356,7 +369,6 @@
             {{-- TITLE + ADDRESS --}}
             <div class="col-lg-3 col-md-6 footer-mobile-center">
                 <div class="footer-section-title">
-                    {{-- footer title FIX, tidak ikut title navbar --}}
                     {!! nl2br(e("Jurusan Pengembangan\nPerangkat Lunak dan Gim")) !!}
                 </div>
 
@@ -403,7 +415,11 @@
     const mobileMenu  = document.getElementById('mobile-menu');
     const burgerLines = document.querySelectorAll('.burger-line');
     const navWrapper  = document.getElementById('nav-wrapper');
-    const heroSection = document.getElementById('hero-section'); // ada di home.blade
+
+    // hero bisa beda-beda halaman: #hero-section ATAU element yang punya data-hero="true"
+    const heroSection =
+        document.getElementById('hero-section') ||
+        document.querySelector('[data-hero="true"]');
 
     if (burgerBtn) {
         burgerBtn.addEventListener('click', () => {
@@ -413,7 +429,6 @@
     }
 
     function updateNavTheme() {
-        // kalau nggak ada hero (misal di halaman profile/news), jangan apa-apa
         if (!heroSection || !navWrapper) return;
 
         const heroRect = heroSection.getBoundingClientRect();
@@ -422,11 +437,8 @@
 
         const overHero = navCenterY >= heroRect.top && navCenterY <= heroRect.bottom;
 
-        if (overHero) {
-            navWrapper.classList.add('nav-dark');
-        } else {
-            navWrapper.classList.remove('nav-dark');
-        }
+        if (overHero) navWrapper.classList.add('nav-dark');
+        else navWrapper.classList.remove('nav-dark');
     }
 
     window.addEventListener('scroll', updateNavTheme);
@@ -439,5 +451,6 @@
     © {{ date('Y') }} PPLG — SMKN 1 Kawali
 </footer>
 
+@stack('scripts')
 </body>
 </html>

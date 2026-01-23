@@ -308,6 +308,29 @@
             width: 20px;
             height: 20px;
         }
+
+        /* ✅ Tambahan: tombol icon mata (tanpa ubah struktur) */
+        .toggle-password {
+            border: none;
+            background: transparent;
+            padding: 0 16px;
+            height: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            color: #9ca3af;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .input-wrapper:focus-within .toggle-password {
+            color: #295A60;
+        }
+
+        .toggle-password svg {
+            width: 20px;
+            height: 20px;
+        }
     </style>
 </head>
 
@@ -369,6 +392,29 @@
                             name="password" 
                             required
                             placeholder="Masukkan password Anda">
+
+                        <!-- ✅ Icon Mata (langsung ada karena SVG inline) -->
+                        <button type="button" class="toggle-password" id="togglePassword" aria-label="Tampilkan password">
+                            <!-- eye -->
+                            <svg id="iconEye" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.477 0 8.268 2.943 9.542 7-1.274 4.057-5.065 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+
+                            <!-- eye-off (hidden by default) -->
+                            <svg id="iconEyeOff" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display:none;">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M3 3l18 18"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M10.58 10.58A3 3 0 0012 15a3 3 0 002.42-4.42"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M9.88 5.09A9.953 9.953 0 0112 5c4.48 0 8.27 2.94 9.54 7a9.99 9.99 0 01-4.12 5.36"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                      d="M6.61 6.61A9.99 9.99 0 002.46 12c1.27 4.06 5.06 7 9.54 7 1.05 0 2.06-.16 3-.46"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
 
@@ -393,6 +439,30 @@
             </div>
         </div>
     </div>
+
+    <script>
+        // ✅ Toggle show/hide password (tanpa dependency)
+        (function () {
+            const input = document.getElementById('password');
+            const btn = document.getElementById('togglePassword');
+            const eye = document.getElementById('iconEye');
+            const eyeOff = document.getElementById('iconEyeOff');
+
+            if (!input || !btn) return;
+
+            btn.addEventListener('click', function () {
+                const isHidden = input.type === 'password';
+                input.type = isHidden ? 'text' : 'password';
+
+                if (eye && eyeOff) {
+                    eye.style.display = isHidden ? 'none' : 'block';
+                    eyeOff.style.display = isHidden ? 'block' : 'none';
+                }
+
+                btn.setAttribute('aria-label', isHidden ? 'Sembunyikan password' : 'Tampilkan password');
+            });
+        })();
+    </script>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 </body>

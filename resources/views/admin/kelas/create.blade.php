@@ -3,9 +3,21 @@
 
 @section('content')
 <div class="p-6 max-w-3xl mx-auto">
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-gray-800">Tambah Kelas</h1>
-        <p class="text-sm text-gray-500">Buat data kelas baru untuk sistem</p>
+
+    {{-- Header + Kembali --}}
+    <div class="mb-6 flex items-start justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Tambah Kelas</h1>
+            <p class="text-sm text-gray-500">Buat data kelas baru untuk sistem</p>
+        </div>
+
+        <a href="{{ route('admin.kelas.index') }}"
+           class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-gray-200 text-sm font-semibold text-gray-700 hover:bg-gray-50 transition-colors">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+            </svg>
+            <span>Kembali</span>
+        </a>
     </div>
 
     <div class="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
@@ -26,7 +38,7 @@
                 <label class="block text-sm font-medium text-gray-700 mb-2">Nama Kelas</label>
                 <input type="text" name="nama" value="{{ old('nama') }}"
                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent"
-                       placeholder="Contoh: XI RPL 2"
+                       placeholder="Masukkan nama kelas..."
                        required>
                 @error('nama')
                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -38,6 +50,7 @@
                         class="px-6 py-2 bg-teal-500 hover:bg-teal-600 text-white text-sm font-medium rounded-lg transition">
                     Simpan
                 </button>
+
                 <a href="{{ route('admin.kelas.index') }}"
                    class="px-6 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition">
                     Batal

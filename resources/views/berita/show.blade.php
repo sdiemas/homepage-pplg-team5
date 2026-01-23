@@ -1,6 +1,46 @@
 @php
     use Illuminate\Support\Facades\Storage;
     use Illuminate\Support\Str;
+
+    // SMART URL: link langsung OR storage path
+    $imgUrl = function (?string $v) {
+        if (!$v) return null;
+        return Str::startsWith($v, ['http://', 'https://', '//']) ? $v : Storage::url($v);
+    };
+
+    // =========================
+    // 1) Ambil HTML asli dari DB
+    // =========================
+    $rawHtml = $post->description ?: $post->content ?: '';
+
+    // =========================
+    // 2) Ambil paragraf <p>...</p> lalu buang paragraf kosong (<p><br></p>)
+    // =========================
+    $paragraphs = [];
+    if (is_string($rawHtml) && trim($rawHtml) !== '') {
+        preg_match_all('/<p\b[^>]*>.*?<\/p>/is', $rawHtml, $m);
+        $paragraphs = $m[0] ?? [];
+
+        $paragraphs = array_values(array_filter($paragraphs, function ($p) {
+            $plain = trim(strip_tags(str_replace('&nbsp;', ' ', $p)));
+            $onlyBr = preg_replace('/\s+/', '', strtolower($p));
+            $onlyBr = ($onlyBr === '<p><br></p>' || $onlyBr === '<p><br/></p>' || $onlyBr === '<p><br></br></p>');
+            return $plain !== '' && !$onlyBr;
+        }));
+    }
+
+    // =========================
+    // 3) Mapping bagian: atas / tengah / bawah (biar mirip layout screenshot)
+    // =========================
+    $pTop  = $paragraphs[0] ?? '';
+    $pMid  = ($paragraphs[1] ?? '') . ($paragraphs[2] ?? '');
+    $pRest = count($paragraphs) > 3 ? implode('', array_slice($paragraphs, 3)) : '';
+
+    // HERO image: prioritas landscape -> thumbnail
+    $heroImage = $post->photo_landscape ?: $post->thumbnail;
+
+    // Side image: prioritas square -> thumbnail -> landscape
+    $sideImage = $post->photo_square ?: $post->thumbnail ?: $post->photo_landscape;
 @endphp
 
 @extends('layouts.app')
@@ -8,167 +48,112 @@
 @section('title', $post->title)
 
 @section('content')
-<div class="bg-gray-50 min-h-screen">
-    
-    {{-- Hero Section dengan Photo Landscape --}}
-    <div class="max-w-6xl mx-auto px-6 pt-8 pb-10">
-        <div class="relative w-full h-[370px] rounded-[10px] overflow-hidden bg-gradient-to-b from-gray-900 via-gray-700 to-gray-500 shadow-lg transition-all duration-500 hover:shadow-2xl group"
-             style="animation: fadeIn 0.8s ease-out;">
-            @if($post->photo_landscape)
-                <img src="{{ Storage::url($post->photo_landscape) }}"
-                     class="w-full h-full object-cover opacity-30 transition-all duration-700 group-hover:opacity-40 group-hover:scale-105"
+<div class="min-h-screen bg-[#F7F8FB]">
+
+    {{-- HERO (SAMA KAYAK SCREENSHOT) --}}
+    <div class="max-w-6xl mx-auto px-6 pt-10">
+        <div class="relative w-full h-[320px] md:h-[360px] rounded-2xl overflow-hidden shadow-lg">
+
+            @if($heroImage)
+                <img src="{{ $imgUrl($heroImage) }}"
+                     class="absolute inset-0 w-full h-full object-cover"
                      alt="{{ $post->title }}">
-            @elseif($post->thumbnail)
-                <img src="{{ Storage::url($post->thumbnail) }}"
-                     class="w-full h-full object-cover opacity-30 transition-all duration-700 group-hover:opacity-40 group-hover:scale-105"
-                     alt="{{ $post->title }}">
+                <div class="absolute inset-0 bg-black/35"></div>
+            @else
+                {{-- kalau gak ada gambar: gradient abu --}}
+                <div class="absolute inset-0 bg-gradient-to-b from-gray-200 via-gray-300 to-gray-500"></div>
+                <div class="absolute inset-0 bg-black/10"></div>
             @endif
-            
-            <div class="absolute inset-0 flex items-end">
-                <div class="w-full px-8 pb-8">
-                    <h1 class="text-4xl font-bold text-white leading-tight drop-shadow-2xl transition-transform duration-500 group-hover:translate-x-2"
-                        style="animation: slideUp 0.8s ease-out 0.2s both;">
-                        {{ $post->title }}
-                    </h1>
-                    <p class="text-gray-100 mt-3 text-base transition-all duration-500 group-hover:translate-x-2"
-                       style="animation: slideUp 0.8s ease-out 0.3s both;">
-                        {{ $post->created_at->translatedFormat('d F Y') }}
-                    </p>
-                </div>
+
+            <div class="relative z-10 h-full flex flex-col justify-end px-8 pb-8">
+                <h1 class="text-white text-2xl md:text-4xl font-extrabold leading-tight drop-shadow">
+                    {{ $post->title }}
+                </h1>
+                <p class="text-white/90 mt-2 text-sm md:text-base">
+                    {{ $post->created_at->translatedFormat('d F Y') }}
+                </p>
             </div>
         </div>
     </div>
 
-    {{-- Content Area --}}
-    <div class="max-w-6xl mx-auto px-6 pb-16">
+    {{-- CONTENT --}}
+    <div class="max-w-6xl mx-auto px-6 pt-10 pb-10">
 
-        @php
-            $hasDescriptions = $post->description_1 || $post->description_2 || $post->description_3;
-        @endphp
+        {{-- Paragraf atas full --}}
+        <div class="content-prose text-gray-900 leading-relaxed text-justify">
+            {!! $pTop ?: '<p class="text-gray-500">Konten belum tersedia.</p>' !!}
+        </div>
 
-        @if($hasDescriptions)
-            {{-- Paragraf Atas (Deskripsi 1) --}}
-            @if($post->description_1)
-                <div class="text-gray-800 text-justify leading-relaxed mb-6"
-                     style="animation: fadeInUp 0.8s ease-out 0.4s both;">
-                    <p>{!! $post->description_1 !!}</p>
-                </div>
-            @endif
+        {{-- Tengah: kiri teks + kanan gambar (SAMA KAYAK SCREENSHOT) --}}
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 mt-10 items-start">
 
-            {{-- Layout dengan Text & Gambar --}}
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-                
-                {{-- Kolom Kiri: Deskripsi 2 --}}
-                <div class="text-gray-800 text-justify leading-relaxed flex flex-col justify-start"
-                     style="animation: fadeInLeft 0.8s ease-out 0.5s both;">
-                    @if($post->description_2)
-                        <p>{!!$post->description_2 !!}</p>
-                    @endif
-                </div>
-
-                {{-- Kolom Kanan: Photo Square atau Thumbnail --}}
-                <div class="rounded-lg overflow-hidden shadow-lg h-[350px] transition-all duration-500 hover:shadow-2xl hover:-translate-y-2 group"
-                     style="animation: fadeInRight 0.8s ease-out 0.5s both;">
-                    @if($post->photo_square)
-                        <img src="{{ Storage::url($post->photo_square) }}"
-                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                             alt="{{ $post->title }}">
-                    @elseif($post->thumbnail)
-                        <img src="{{ Storage::url($post->thumbnail) }}"
-                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                             alt="{{ $post->title }}">
-                    @endif
-                </div>
-
+            <div class="content-prose text-gray-900 leading-relaxed text-justify">
+                {!! $pMid !!}
             </div>
 
-            {{-- Paragraf Akhir (Deskripsi 3) --}}
-            @if($post->description_3)
-                <div class="text-gray-800 text-justify leading-relaxed"
-                     style="animation: fadeInUp 0.8s ease-out 0.6s both;">
-                    <p>{!! $post->description_3 !!}</p>
-                </div>
-            @endif
+            <div class="rounded-2xl overflow-hidden bg-white shadow-md border border-gray-100">
+                @if($sideImage)
+                    <img src="{{ $imgUrl($sideImage) }}"
+                         class="w-full h-[360px] object-cover"
+                         alt="{{ $post->title }}">
+                @else
+                    <div class="w-full h-[360px] bg-gray-200"></div>
+                @endif
+            </div>
 
-        @else
-            {{-- Fallback: content penuh kalau tidak ada description_1/2/3 --}}
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-                <div class="lg:col-span-2 text-gray-800 text-justify leading-relaxed"
-                     style="animation: fadeInLeft 0.8s ease-out 0.4s both;">
-                    {!! nl2br(e($post->content)) !!}
-                </div>
-                <div class="rounded-lg overflow-hidden shadow-lg h-[350px] transition-all duration-500 hover:shadow-2xl hover:-translate-y-2 group"
-                     style="animation: fadeInRight 0.8s ease-out 0.4s both;">
-                    @if($post->photo_square)
-                        <img src="{{ Storage::url($post->photo_square) }}"
-                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                             alt="{{ $post->title }}">
-                    @elseif($post->photo_landscape)
-                        <img src="{{ Storage::url($post->photo_landscape) }}"
-                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                             alt="{{ $post->title }}">
-                    @elseif($post->thumbnail)
-                        <img src="{{ Storage::url($post->thumbnail) }}"
-                             class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                             alt="{{ $post->title }}">
-                    @endif
-                </div>
+        </div>
+
+        {{-- Bawah full --}}
+        @if(trim($pRest) !== '')
+            <div class="content-prose text-gray-900 leading-relaxed text-justify mt-10">
+                {!! $pRest !!}
             </div>
         @endif
 
     </div>
 
-    {{-- Separator Line --}}
-    <div class="max-w-6xl mx-auto px-6 mb-12">
-        <div class="border-t-2 border-gray-300"></div>
-    </div>
-
-    {{-- BERITA LAINNYA --}}
-    <div class="bg-white py-12">
+    {{-- BERITA LAINNYA (3 CARD KAYAK SCREENSHOT) --}}
+    <div class="pb-16">
         <div class="max-w-6xl mx-auto px-6">
-            <h2 class="text-3xl font-bold text-gray-900 mb-8"
-                style="animation: fadeInUp 0.6s ease-out;">
+            <h2 class="text-2xl md:text-3xl font-extrabold text-gray-900 mb-8">
                 Berita lainnya
             </h2>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
                 @foreach ($relatedPosts as $item)
-                <div class="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden transition-all duration-500 hover:shadow-2xl hover:-translate-y-2 hover:border-teal-400 group"
-                     style="animation: fadeInUp 0.6s ease-out {{ $loop->index * 0.1 }}s both;">
+                    @php
+                        $thumb = $item->photo_landscape ?: $item->thumbnail;
+                    @endphp
 
-                    <a href="{{ route('berita.show', $item->slug) }}" class="block overflow-hidden">
-                        @if($item->photo_landscape)
-                            <img src="{{ Storage::url($item->photo_landscape) }}"
-                                 class="w-full h-48 object-cover transition-transform duration-700 group-hover:scale-110"
-                                 alt="{{ $item->title }}">
-                        @elseif($item->thumbnail)
-                            <img src="{{ Storage::url($item->thumbnail) }}"
-                                 class="w-full h-48 object-cover transition-transform duration-700 group-hover:scale-110"
-                                 alt="{{ $item->title }}">
-                        @endif
-                    </a>
+                    <article class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition">
+                        <a href="{{ route('berita.show', $item->slug) }}" class="block overflow-hidden">
+                            @if($thumb)
+                                <img src="{{ $imgUrl($thumb) }}"
+                                     class="w-full h-44 object-cover"
+                                     alt="{{ $item->title }}">
+                            @else
+                                <div class="w-full h-44 bg-gradient-to-b from-gray-200 via-gray-300 to-gray-400"></div>
+                            @endif
+                        </a>
 
-                    <div class="p-5 transition-colors duration-300 group-hover:bg-gray-50">
-                        <a href="{{ route('berita.show', $item->slug) }}">
-                            <h3 class="font-semibold text-gray-900 text-base leading-tight hover:text-teal-700 transition-colors duration-300">
-                                {{ Str::limit($item->title, 80) }}
+                        <div class="p-4">
+                            <h3 class="font-semibold text-gray-900 text-sm leading-snug">
+                                <a href="{{ route('berita.show', $item->slug) }}" class="hover:text-teal-700">
+                                    {{ Str::limit($item->title, 80) }}
+                                </a>
                             </h3>
-                        </a>
 
-                        <p class="text-sm text-gray-500 mt-2">
-                            {{ $item->created_at->translatedFormat('d F Y') }}
-                        </p>
+                            <p class="text-xs text-gray-500 mt-2">
+                                {{ $item->created_at->translatedFormat('d F Y') }}
+                            </p>
 
-                        <a href="{{ route('berita.show', $item->slug) }}"
-                           class="text-orange-500 text-sm font-semibold mt-3 inline-block hover:text-orange-600 transition-all duration-300 group-hover:translate-x-2">
-                            Baca selengkapnya...
-                        </a>
-                    </div>
-
-                </div>
+                            <a href="{{ route('berita.show', $item->slug) }}"
+                               class="text-orange-500 text-sm font-semibold mt-3 inline-block hover:text-orange-600">
+                                Baca selengkapnya...
+                            </a>
+                        </div>
+                    </article>
                 @endforeach
-
             </div>
         </div>
     </div>
@@ -176,57 +161,11 @@
 </div>
 
 <style>
-    @keyframes fadeIn {
-        from {
-            opacity: 0;
-        }
-        to {
-            opacity: 1;
-        }
-    }
-
-    @keyframes slideUp {
-        from {
-            opacity: 0;
-            transform: translateY(30px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(30px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    @keyframes fadeInLeft {
-        from {
-            opacity: 0;
-            transform: translateX(-30px);
-        }
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
-
-    @keyframes fadeInRight {
-        from {
-            opacity: 0;
-            transform: translateX(30px);
-        }
-        to {
-            opacity: 1;
-            transform: translateX(0);
-        }
-    }
+    /* TYPOGRAPHY KONTEN */
+    .content-prose p { margin: 0 0 18px 0; }
+    .content-prose strong { font-weight: 700; }
+    .content-prose em { font-style: italic; }
+    .content-prose ul, .content-prose ol { padding-left: 1.25rem; margin: 0 0 18px 0; }
+    .content-prose li { margin: 6px 0; }
 </style>
 @endsection

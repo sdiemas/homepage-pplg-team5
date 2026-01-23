@@ -30,6 +30,16 @@
         @csrf
         @method('PUT')
 
+        {{-- ✅ NIP --}}
+        <div>
+            <label class="block text-sm font-semibold text-gray-700 mb-2">NIP</label>
+            <input type="text"
+                   name="nip"
+                   value="{{ old('nip', $staff->nip) }}"
+                   class="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-sm focus:ring-2 focus:ring-[#295A60] focus:border-transparent"
+                   placeholder="Masukkan NIP">
+        </div>
+
         <div>
             <label class="block text-sm font-semibold text-gray-700 mb-2">Nama Lengkap</label>
             <input type="text"

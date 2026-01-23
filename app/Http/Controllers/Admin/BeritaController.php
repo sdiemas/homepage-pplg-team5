@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Berita;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class BeritaController extends Controller
 {
@@ -18,10 +18,7 @@ class BeritaController extends Controller
 
         $beritas = Berita::query()
             ->latest()
-            ->when($search !== '', function ($query) use ($search) {
-                // ✅ PREFIX ONLY (inisial depan)
-                $query->where('title', 'like', "{$search}%");
-            })
+            ->when($search !== '', fn ($q) => $q->where('title', 'like', "{$search}%"))
             ->paginate(10)
             ->withQueryString();
 
@@ -36,7 +33,6 @@ class BeritaController extends Controller
 
     public function store(Request $request)
     {
-        // batasi featured max 3
         if ($request->boolean('featured')) {
             $featuredCount = Berita::where('featured', true)->count();
             if ($featuredCount >= 3) {
@@ -45,12 +41,10 @@ class BeritaController extends Controller
         }
 
         $request->validate([
-            'title'            => 'required|string|max:255',
-            'description_1'    => 'required|string',
-            'description_2'    => 'nullable|string',
-            'description_3'    => 'nullable|string',
-            'photo_landscape'  => 'nullable|image|max:2048',
-            'photo_square'     => 'nullable|image|max:2048',
+            'title'           => 'required|string|max:255',
+            'description'     => 'required|string',
+            'photo_landscape' => 'nullable|image|max:2048',
+            'photo_square'    => 'nullable|image|max:2048',
         ]);
 
         $slug = Str::slug($request->title);
@@ -58,41 +52,28 @@ class BeritaController extends Controller
             $slug .= '-' . time();
         }
 
-        $photoLandscapePath = null;
-        if ($request->hasFile('photo_landscape')) {
-            $photoLandscapePath = $request->file('photo_landscape')->store('berita', 'public');
-        }
+        $photoLandscapePath = $request->hasFile('photo_landscape')
+            ? $request->file('photo_landscape')->store('berita', 'public')
+            : null;
 
-        $photoSquarePath = null;
-        if ($request->hasFile('photo_square')) {
-            $photoSquarePath = $request->file('photo_square')->store('berita', 'public');
-        }
+        $photoSquarePath = $request->hasFile('photo_square')
+            ? $request->file('photo_square')->store('berita', 'public')
+            : null;
 
-        $contentParts = array_filter([
-            $request->description_1,
-            $request->description_2,
-            $request->description_3,
-        ]);
-        $content = implode("\n\n", $contentParts);
-
-        // ✅ thumbnail = landscape jika ada, jika tidak pakai square
         $thumbnail = $photoLandscapePath ?: $photoSquarePath;
 
         Berita::create([
-            'title'            => $request->title,
-            'slug'             => $slug,
-            'content'          => $content,
-            'description_1'    => $request->description_1,
-            'description_2'    => $request->description_2,
-            'description_3'    => $request->description_3,
-            'photo_landscape'  => $photoLandscapePath,
-            'photo_square'     => $photoSquarePath,
-            'thumbnail'        => $thumbnail,
-            'featured'         => $request->boolean('featured'),
+            'title'           => $request->title,
+            'slug'            => $slug,
+            'content'         => $request->description,
+            'description'     => $request->description,
+            'photo_landscape' => $photoLandscapePath,
+            'photo_square'    => $photoSquarePath,
+            'thumbnail'       => $thumbnail,
+            'featured'        => $request->boolean('featured'),
         ]);
 
-        return redirect()->route('admin.berita.index')
-            ->with('success', 'Berita berhasil dibuat.');
+        return redirect()->route('admin.berita.index')->with('success', 'Berita berhasil dibuat.');
     }
 
     public function edit(Berita $berita)
@@ -106,24 +87,18 @@ class BeritaController extends Controller
 
     public function update(Request $request, Berita $berita)
     {
-        // jika mau set featured dari false -> true, cek batas max 3
         if ($request->boolean('featured') && !$berita->featured) {
-            $featuredCount = Berita::where('featured', true)
-                ->where('id', '!=', $berita->id)
-                ->count();
-
+            $featuredCount = Berita::where('featured', true)->where('id', '!=', $berita->id)->count();
             if ($featuredCount >= 3) {
                 return back()->withInput()->with('error', 'Maksimal hanya 3 berita yang bisa ditampilkan di halaman utama!');
             }
         }
 
         $request->validate([
-            'title'            => 'required|string|max:255',
-            'description_1'    => 'required|string',
-            'description_2'    => 'nullable|string',
-            'description_3'    => 'nullable|string',
-            'photo_landscape'  => 'nullable|image|max:2048',
-            'photo_square'     => 'nullable|image|max:2048',
+            'title'           => 'required|string|max:255',
+            'description'     => 'required|string',
+            'photo_landscape' => 'nullable|image|max:2048',
+            'photo_square'    => 'nullable|image|max:2048',
         ]);
 
         $slug = Str::slug($request->title);
@@ -131,7 +106,6 @@ class BeritaController extends Controller
             $slug .= '-' . time();
         }
 
-        // handle upload landscape
         if ($request->hasFile('photo_landscape')) {
             if ($berita->photo_landscape && Storage::disk('public')->exists($berita->photo_landscape)) {
                 Storage::disk('public')->delete($berita->photo_landscape);
@@ -139,7 +113,6 @@ class BeritaController extends Controller
             $berita->photo_landscape = $request->file('photo_landscape')->store('berita', 'public');
         }
 
-        // handle upload square
         if ($request->hasFile('photo_square')) {
             if ($berita->photo_square && Storage::disk('public')->exists($berita->photo_square)) {
                 Storage::disk('public')->delete($berita->photo_square);
@@ -147,37 +120,33 @@ class BeritaController extends Controller
             $berita->photo_square = $request->file('photo_square')->store('berita', 'public');
         }
 
-        $contentParts = array_filter([
-            $request->description_1,
-            $request->description_2,
-            $request->description_3,
-        ]);
-        $content = implode("\n\n", $contentParts);
-
-        $berita->title         = $request->title;
-        $berita->slug          = $slug;
-        $berita->description_1 = $request->description_1;
-        $berita->description_2 = $request->description_2;
-        $berita->description_3 = $request->description_3;
-        $berita->content       = $content;
-        $berita->featured      = $request->boolean('featured');
-
-        // ✅ thumbnail selalu diset ulang
-        $berita->thumbnail = $berita->photo_landscape ?: $berita->photo_square;
+        $berita->title       = $request->title;
+        $berita->slug        = $slug;
+        $berita->description = $request->description;
+        $berita->content     = $request->description;
+        $berita->featured    = $request->boolean('featured');
+        $berita->thumbnail   = $berita->photo_landscape ?: $berita->photo_square;
 
         $berita->save();
 
-        return redirect()->route('admin.berita.index')
-            ->with('success', 'Berita berhasil diperbarui.');
+        return redirect()->route('admin.berita.index')->with('success', 'Berita berhasil diperbarui.');
     }
 
     public function destroy(Berita $berita)
     {
-        // kalau kamu punya event model buat hapus file, ini cukup
+        if ($berita->photo_landscape && Storage::disk('public')->exists($berita->photo_landscape)) {
+            Storage::disk('public')->delete($berita->photo_landscape);
+        }
+        if ($berita->photo_square && Storage::disk('public')->exists($berita->photo_square)) {
+            Storage::disk('public')->delete($berita->photo_square);
+        }
+        if ($berita->thumbnail && Storage::disk('public')->exists($berita->thumbnail)) {
+            Storage::disk('public')->delete($berita->thumbnail);
+        }
+
         $berita->delete();
 
-        return redirect()->route('admin.berita.index')
-            ->with('success', 'Berita berhasil dihapus.');
+        return redirect()->route('admin.berita.index')->with('success', 'Berita berhasil dihapus.');
     }
 
     public function toggleFeatured($id)

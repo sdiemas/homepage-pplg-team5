@@ -10,7 +10,7 @@
             <h1 class="text-3xl font-bold text-gray-900">Edit Beranda</h1>
             <p class="text-sm text-gray-600 mt-1">Perbarui konten halaman beranda</p>
         </div>
-        <a href="{{ route('admin.beranda.index') }}" 
+        <a href="{{ route('admin.beranda.index') }}"
            class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
@@ -19,9 +19,9 @@
         </a>
     </div>
 
-    <form action="{{ route('admin.beranda.update', $beranda->id) }}" 
-          method="POST" 
-          enctype="multipart/form-data" 
+    <form action="{{ route('admin.beranda.update', $beranda->id) }}"
+          method="POST"
+          enctype="multipart/form-data"
           class="space-y-6">
         @csrf
         @method('PUT')
@@ -45,154 +45,162 @@
             </div>
         @endif
 
-        <!-- Basic Information Card -->
+        <!-- NAVBAR CARD -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <div class="bg-gradient-to-r from-[#295A60] to-[#3d7078] px-6 py-4">
-                <h2 class="text-lg font-semibold text-white">Informasi Dasar</h2>
+                <h2 class="text-lg font-semibold text-white">Navbar</h2>
             </div>
-            <div class="p-6 space-y-5">
-                <!-- Title -->
+
+            <div class="p-6 space-y-6">
+                <!-- Title (Navbar Text) -->
                 <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                         Judul Singkat
                         <span class="text-red-500">*</span>
                     </label>
-                    <input type="text" 
-                           name="title" 
-                           class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all" 
-                           value="{{ old('title', $beranda->title ?? '') }}" 
+                    <input type="text"
+                           name="title"
+                           class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
+                           value="{{ old('title', $beranda->title ?? '') }}"
                            placeholder="Jurusan Pengembangan Perangkat Lunak dan Gim">
                     <p class="text-xs text-gray-500 mt-1.5">
                         Judul singkat yang tampil di <strong>navbar (teks di samping logo)</strong>.
                     </p>
                 </div>
 
-                <!-- Active Status -->
-                <div class="bg-gray-50 p-4 rounded-lg">
-                    <label class="inline-flex items-center gap-3 cursor-pointer">
-                        <input type="hidden" name="is_active" value="0">
-                        <input type="checkbox" 
-                               name="is_active" 
-                               value="1" 
-                               {{ old('is_active', $beranda->is_active ?? false) ? 'checked' : '' }} 
-                               class="h-5 w-5 text-[#295A60] rounded focus:ring-2 focus:ring-[#295A60]">
-                        <div>
-                            <span class="text-sm font-medium text-gray-900">Tandai sebagai konten beranda aktif</span>
-                            <p class="text-xs text-gray-500">Konten ini akan ditampilkan di halaman utama</p>
+                <!-- Logo Navbar -->
+                <div class="border border-gray-200 rounded-lg p-5 bg-gray-50">
+                    <label class="block text-sm font-semibold text-gray-700 mb-3">Logo Navbar</label>
+                    <input type="file"
+                           name="logo_navbar"
+                           accept="image/*"
+                           class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#295A60] file:text-white hover:file:bg-[#1f454a] file:cursor-pointer cursor-pointer">
+                    @if($beranda->logo_navbar)
+                        <div class="mt-4 p-4 bg-white rounded-lg border border-gray-200">
+                            <p class="text-xs text-gray-500 mb-2">Preview saat ini:</p>
+                            <img src="{{ Storage::url($beranda->logo_navbar) }}"
+                                 alt="logo navbar"
+                                 class="h-16 object-contain">
                         </div>
-                    </label>
+                    @endif
                 </div>
             </div>
         </div>
 
-        <!-- Hero Section Card -->
+        <!-- HERO SECTION CARD -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <div class="bg-gradient-to-r from-[#295A60] to-[#3d7078] px-6 py-4">
                 <h2 class="text-lg font-semibold text-white">Hero Section</h2>
             </div>
-            <div class="p-6 space-y-5">
-                <!-- Hero Title & Subtitle -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Hero Title</label>
-                        <input type="text" 
-                               name="hero_title" 
-                               value="{{ old('hero_title', $beranda->hero_title ?? '') }}" 
-                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
-                               placeholder="Masukkan judul hero">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Hero Subtitle</label>
-                        <input type="text" 
-                               name="hero_subtitle" 
-                               value="{{ old('hero_subtitle', $beranda->hero_subtitle ?? '') }}" 
-                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
-                               placeholder="Masukkan subjudul hero">
-                    </div>
-                </div>
 
+            <div class="p-6 space-y-6">
                 <!-- Hero Image -->
-                <div class="border-t pt-5">
+                <div>
                     <label class="block text-sm font-semibold text-gray-700 mb-3">Hero Image</label>
                     <div class="flex flex-col md:flex-row gap-6">
                         <div class="flex-1">
                             <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-[#295A60] transition-colors">
-                                <input type="file" 
-                                       name="hero_image" 
-                                       accept="image/*" 
+                                <input type="file"
+                                       name="hero_image"
+                                       accept="image/*"
                                        class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#295A60] file:text-white hover:file:bg-[#1f454a] file:cursor-pointer cursor-pointer">
                                 <p class="text-xs text-gray-500 mt-2">Format: JPG, PNG, GIF (Maksimal 5MB)</p>
                             </div>
                         </div>
+
                         <div class="flex-shrink-0">
                             <div class="text-xs font-medium text-gray-700 mb-2">Preview</div>
                             @if($beranda->hero_image)
-                                <img id="heroPreview" 
-                                     src="{{ Storage::url($beranda->hero_image) }}" 
-                                     alt="hero preview" 
+                                <img id="heroPreview"
+                                     src="{{ Storage::url($beranda->hero_image) }}"
+                                     alt="hero preview"
                                      class="h-32 w-56 object-cover rounded-lg border-2 border-gray-200 shadow-sm">
                             @else
-                                <img id="heroPreview" 
-                                     src="{{ asset('image/heroimage.png') }}" 
-                                     alt="hero preview" 
+                                <img id="heroPreview"
+                                     src="{{ asset('image/heroimage.png') }}"
+                                     alt="hero preview"
                                      class="h-32 w-56 object-cover rounded-lg border-2 border-gray-200 shadow-sm">
                             @endif
                         </div>
                     </div>
                 </div>
+
+                <!-- Hero Title & Subtitle -->
+                <div class="border-t pt-6 grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Hero Title</label>
+                        <input type="text"
+                               name="hero_title"
+                               value="{{ old('hero_title', $beranda->hero_title ?? '') }}"
+                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
+                               placeholder="Masukkan judul hero">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Hero Subtitle</label>
+                        <input type="text"
+                               name="hero_subtitle"
+                               value="{{ old('hero_subtitle', $beranda->hero_subtitle ?? '') }}"
+                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
+                               placeholder="Masukkan subjudul hero">
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- About Section Card -->
+        <!-- ABOUT SECTION CARD -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <div class="bg-gradient-to-r from-[#295A60] to-[#3d7078] px-6 py-4">
                 <h2 class="text-lg font-semibold text-white">Tentang Kami</h2>
             </div>
             <div class="p-6">
                 <label class="block text-sm font-semibold text-gray-700 mb-2">Deskripsi</label>
-                <textarea name="about" 
-                          rows="8" 
+                <textarea name="about"
+                          rows="8"
                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all font-mono text-sm"
                           placeholder="Masukkan deskripsi tentang jurusan...">{{ old('about', $beranda->about ?? '') }}</textarea>
                 <p class="text-xs text-gray-500 mt-2">HTML diperbolehkan. Server-side sanitasi direkomendasikan untuk keamanan.</p>
             </div>
         </div>
 
-        <!-- Footer Information Card -->
+        <!-- FOOTER SECTION CARD -->
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
             <div class="bg-gradient-to-r from-[#295A60] to-[#3d7078] px-6 py-4">
-                <h2 class="text-lg font-semibold text-white">Informasi Footer</h2>
+                <h2 class="text-lg font-semibold text-white">Footer</h2>
             </div>
-            <div class="p-6 space-y-5">
+
+            <div class="p-6 space-y-6">
                 <!-- Contact Info -->
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Alamat</label>
-                        <textarea name="footer_address" 
-                                  rows="3" 
-                                  class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all resize-none"
-                                  placeholder="Jl. Contoh No. 123">{{ old('footer_address', $beranda->footer_address ?? '') }}</textarea>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Email</label>
-                        <input type="email" 
-                               name="footer_email" 
-                               value="{{ old('footer_email', $beranda->footer_email ?? '') }}" 
-                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
-                               placeholder="email@example.com">
-                    </div>
-                    <div>
-                        <label class="block text-sm font-semibold text-gray-700 mb-2">Telepon</label>
-                        <input type="text" 
-                               name="footer_phone" 
-                               value="{{ old('footer_phone', $beranda->footer_phone ?? '') }}" 
-                               class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
-                               placeholder="(021) 1234-5678">
+                <div>
+                    <h3 class="text-sm font-semibold text-gray-700 mb-4">Kontak</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Alamat</label>
+                            <textarea name="footer_address"
+                                      rows="3"
+                                      class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all resize-none"
+                                      placeholder="Jl. Contoh No. 123">{{ old('footer_address', $beranda->footer_address ?? '') }}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Email</label>
+                            <input type="email"
+                                   name="footer_email"
+                                   value="{{ old('footer_email', $beranda->footer_email ?? '') }}"
+                                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
+                                   placeholder="email@example.com">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Telepon</label>
+                            <input type="text"
+                                   name="footer_phone"
+                                   value="{{ old('footer_phone', $beranda->footer_phone ?? '') }}"
+                                   class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
+                                   placeholder="(021) 1234-5678">
+                        </div>
                     </div>
                 </div>
 
                 <!-- Social Media -->
-                <div class="border-t pt-5">
+                <div class="border-t pt-6">
                     <h3 class="text-sm font-semibold text-gray-700 mb-4">Media Sosial</h3>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                         <div>
@@ -202,12 +210,13 @@
                                 </svg>
                                 Instagram
                             </label>
-                            <input type="text" 
-                                   name="socials[instagram]" 
-                                   value="{{ old('socials.instagram', $beranda->socials['instagram'] ?? '') }}" 
+                            <input type="text"
+                                   name="socials[instagram]"
+                                   value="{{ old('socials.instagram', $beranda->socials['instagram'] ?? '') }}"
                                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
                                    placeholder="@username">
                         </div>
+
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -215,12 +224,13 @@
                                 </svg>
                                 TikTok
                             </label>
-                            <input type="text" 
-                                   name="socials[tiktok]" 
-                                   value="{{ old('socials.tiktok', $beranda->socials['tiktok'] ?? '') }}" 
+                            <input type="text"
+                                   name="socials[tiktok]"
+                                   value="{{ old('socials.tiktok', $beranda->socials['tiktok'] ?? '') }}"
                                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
                                    placeholder="@username">
                         </div>
+
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2 flex items-center gap-2">
                                 <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -228,58 +238,36 @@
                                 </svg>
                                 YouTube
                             </label>
-                            <input type="text" 
-                                   name="socials[youtube]" 
-                                   value="{{ old('socials.youtube', $beranda->socials['youtube'] ?? '') }}" 
+                            <input type="text"
+                                   name="socials[youtube]"
+                                   value="{{ old('socials.youtube', $beranda->socials['youtube'] ?? '') }}"
                                    class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#295A60] focus:border-transparent transition-all"
                                    placeholder="channel name">
                         </div>
                     </div>
                 </div>
-            </div>
-        </div>
 
-        <!-- Logos Card -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <div class="bg-gradient-to-r from-[#295A60] to-[#3d7078] px-6 py-4">
-                <h2 class="text-lg font-semibold text-white">Logo & Branding</h2>
-            </div>
-            <div class="p-6">
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <!-- Logo Navbar -->
-                    <div class="border border-gray-200 rounded-lg p-5 bg-gray-50">
-                        <label class="block text-sm font-semibold text-gray-700 mb-3">Logo Navbar</label>
-                        <input type="file" 
-                               name="logo_navbar" 
-                               accept="image/*" 
-                               class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#295A60] file:text-white hover:file:bg-[#1f454a] file:cursor-pointer cursor-pointer">
-                        @if($beranda->logo_navbar)
-                            <div class="mt-4 p-4 bg-white rounded-lg border border-gray-200">
-                                <p class="text-xs text-gray-500 mb-2">Preview saat ini:</p>
-                                <img src="{{ Storage::url($beranda->logo_navbar) }}" 
-                                     alt="logo navbar" 
-                                     class="h-16 object-contain">
-                            </div>
-                        @endif
-                    </div>
+                <!-- Logo Footer -->
+                <div class="border-t pt-6">
+                    <h3 class="text-sm font-semibold text-gray-700 mb-4">Logo Footer</h3>
 
-                    <!-- Logo Footer -->
                     <div class="border border-gray-200 rounded-lg p-5 bg-gray-50">
                         <label class="block text-sm font-semibold text-gray-700 mb-3">Logo Footer</label>
-                        <input type="file" 
-                               name="logo_footer" 
-                               accept="image/*" 
+                        <input type="file"
+                               name="logo_footer"
+                               accept="image/*"
                                class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-[#295A60] file:text-white hover:file:bg-[#1f454a] file:cursor-pointer cursor-pointer">
                         @if($beranda->logo_footer)
                             <div class="mt-4 p-4 bg-white rounded-lg border border-gray-200">
                                 <p class="text-xs text-gray-500 mb-2">Preview saat ini:</p>
-                                <img src="{{ Storage::url($beranda->logo_footer) }}" 
-                                     alt="logo footer" 
+                                <img src="{{ Storage::url($beranda->logo_footer) }}"
+                                     alt="logo footer"
                                      class="h-20 object-contain">
                             </div>
                         @endif
                     </div>
                 </div>
+
             </div>
         </div>
 
@@ -289,11 +277,11 @@
                 <span class="text-red-500">*</span> Wajib diisi
             </p>
             <div class="flex items-center gap-3">
-                <a href="{{ route('admin.beranda.index') }}" 
+                <a href="{{ route('admin.beranda.index') }}"
                    class="px-6 py-2.5 border-2 border-gray-300 rounded-lg text-gray-700 font-medium hover:bg-gray-50 transition-colors">
                     Batal
                 </a>
-                <button type="submit" 
+                <button type="submit"
                         class="px-6 py-2.5 bg-[#295A60] text-white rounded-lg font-medium hover:bg-[#1f454a] transition-colors shadow-sm hover:shadow-md">
                     Simpan Perubahan
                 </button>
@@ -308,23 +296,23 @@
     // Preview hero image
     const heroInput = document.querySelector('input[name="hero_image"]');
     const heroPreview = document.getElementById('heroPreview');
-    
+
     if (heroInput && heroPreview) {
         heroInput.addEventListener('change', (e) => {
             const file = e.target.files[0];
             if (!file) return;
-            
+
             if (!file.type.startsWith('image/')) {
                 alert('File harus berupa gambar!');
                 return;
             }
-            
+
             // Check file size (5MB max)
             if (file.size > 5 * 1024 * 1024) {
                 alert('Ukuran file maksimal 5MB!');
                 return;
             }
-            
+
             const reader = new FileReader();
             reader.onload = function(ev) {
                 heroPreview.src = ev.target.result;

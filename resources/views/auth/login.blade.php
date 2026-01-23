@@ -45,16 +45,24 @@
                 @enderror
             </div>
 
-            <div class="mb-3">
+            <div class="mb-3 position-relative">
                 <label class="form-label fw-semibold" style="color: #374151; font-size: 14px;">
                     Password
                 </label>
-                <input type="password" 
+                <input type="password"
+                       id="password"
                        class="form-control @error('password') is-invalid @enderror" 
                        name="password" 
                        required
                        placeholder="Masukkan password Anda"
-                       style="padding: 12px; border-radius: 10px; font-size: 14px;">
+                       style="padding: 12px 44px 12px 12px; border-radius: 10px; font-size: 14px;">
+
+                {{-- Icon Mata --}}
+                <span id="togglePassword"
+                      style="position: absolute; right: 14px; top: 43px; cursor: pointer; color: #6B7280;">
+                    <i class="bi bi-eye"></i>
+                </span>
+
                 @error('password')
                     <div class="invalid-feedback">{{ $message }}</div>
                 @enderror
@@ -95,4 +103,23 @@
         </div>
     </div>
 </div>
+
+<script>
+    (function () {
+        const input = document.getElementById('password');
+        const btn = document.getElementById('togglePassword');
+        if (!input || !btn) return;
+
+        btn.addEventListener('click', function () {
+            const icon = this.querySelector('i');
+            const isHidden = input.type === 'password';
+
+            input.type = isHidden ? 'text' : 'password';
+            if (icon) {
+                icon.classList.toggle('bi-eye', !isHidden);
+                icon.classList.toggle('bi-eye-slash', isHidden);
+            }
+        });
+    })();
+</script>
 @endsection

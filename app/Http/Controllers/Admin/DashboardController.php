@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Proyek;
 use App\Models\User;
-use App\Models\Berita; // kalau kamu punya
+use App\Models\Berita;
 
 class DashboardController extends Controller
 {
@@ -13,9 +13,13 @@ class DashboardController extends Controller
     {
         $totalUsers    = User::count();
         $totalProjects = Proyek::count();
-        $totalNews     = class_exists(Berita::class) ? Berita::count() : 0;
 
-        $pendingProjects = Proyek::where('status', 'pending')
+        // kalau tabel Berita memang ada di project kamu, ini aman
+        $totalNews     = class_exists(\App\Models\Berita::class) ? Berita::count() : 0;
+
+        // ✅ proyek yang menunggu konfirmasi admin
+        $pendingProjects = Proyek::query()
+            ->where('status', 'pending')
             ->latest()
             ->take(10)
             ->get();

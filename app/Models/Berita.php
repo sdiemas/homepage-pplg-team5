@@ -13,9 +13,7 @@ class Berita extends Model
         'title',
         'slug',
         'content',
-        'description_1',
-        'description_2',
-        'description_3',
+        'description',
         'photo_landscape',
         'photo_square',
         'thumbnail',
@@ -28,12 +26,11 @@ class Berita extends Model
     protected static function booted()
     {
         static::deleting(function (Berita $berita) {
-            // Kumpulin semua path foto yang mungkin ada
             $paths = collect([
                 $berita->photo_landscape,
                 $berita->photo_square,
                 $berita->thumbnail,
-            ])->filter()->unique(); // unique biar kalau path-nya sama, nggak di-delete dua kali
+            ])->filter()->unique();
 
             foreach ($paths as $path) {
                 if (Storage::disk('public')->exists($path)) {

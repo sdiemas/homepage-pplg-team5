@@ -42,8 +42,11 @@ class UserController extends Controller
             });
         }
 
+        // ✅ SORT A-Z (Ascending) berdasarkan nama
+        // stabil: kalau nama sama, urutkan username juga
         $users = $query
-            ->latest()
+            ->orderBy('nama', 'asc')
+            ->orderBy('username', 'asc')
             ->paginate(12)
             ->withQueryString();
 
@@ -127,29 +130,40 @@ class UserController extends Controller
     // =========================
     public function export(Request $request)
     {
-        // biar export ngikutin filter yang sedang dipakai di index
         $role   = $request->get('role');
         $kelas  = $request->get('kelas');
         $search = $request->get('search');
 
         $filename = 'users_' . now()->format('Ymd_His') . '.xlsx';
 
-        // kalau UsersExport kamu versi collection() tanpa constructor,
-        // kamu bisa pakai: return Excel::download(new UsersExport, $filename);
-
         return Excel::download(new UsersExport($role, $kelas, $search), $filename);
     }
 
     // =========================
-    // ✅ IMPORT
+    // ✅ IMPORT (REVISI: duplikat diskip + laporan)
     // =========================
     public function import(Request $request)
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx,xls,csv'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
         ]);
 
-        Excel::import(new UsersImport, $request->file('file'));
+        // pakai instance agar bisa ambil failures() setelah import
+        $import = new UsersImport();
+        Excel::import($import, $request->file('file'));
+
+        $failures = $import->failures(); // baris yang gagal (duplikat, dll) -> diskip
+
+        if ($failures->isNotEmpty()) {
+            $messages = $failures->map(function ($f) {
+                return "Baris {$f->row()}: " . implode(', ', $f->errors());
+            })->values()->all();
+
+            return redirect()
+                ->route('admin.users.index', $request->only(['role', 'kelas', 'search']))
+                ->with('success', 'Import selesai, ada beberapa baris yang diskip.')
+                ->with('import_errors', $messages);
+        }
 
         return redirect()
             ->route('admin.users.index', $request->only(['role', 'kelas', 'search']))

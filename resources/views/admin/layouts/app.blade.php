@@ -4,34 +4,54 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>@yield('title', 'Dashboard Admin - PPLG')</title>
-    
+
     {{-- Tailwind --}}
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
 
-    
     {{-- Google Fonts - Poppins --}}
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
+
     <style>
-        body {
-            font-family: 'Poppins', sans-serif;
+        body { font-family: 'Poppins', sans-serif; }
+
+        /* ✅ kunci horizontal scroll halaman (biar yg geser cuma tabel) */
+        html, body { overflow-x: hidden !important; }
+
+        /* ✅ hilangin margin/padding default browser (biar sidebar nempel pinggir) */
+        html, body { margin: 0 !important; padding: 0 !important; }
+
+        /* ✅ fix flex overflow: child boleh shrink */
+        .min-w-0 { min-width: 0; }
+
+        /*
+          OPTIONAL (tapi aman):
+          kalau ada elemen #tableWrapper di halaman tertentu, swipe horizontal nempel ke tabel.
+        */
+        #tableWrapper{
+            overflow-x: auto !important;
+            overflow-y: hidden !important;
+            max-width: 100%;
+            -webkit-overflow-scrolling: touch;
+            touch-action: pan-x;
+            overscroll-behavior-x: contain;
         }
     </style>
 
     @stack('styles')
 </head>
 <body class="bg-[#F5F6FB] overflow-x-hidden">
-    <div class="flex min-h-screen">
+    <div class="flex min-h-screen w-full">
+
         {{-- Overlay mobile --}}
         <div class="fixed inset-0 bg-black/50 z-[999] hidden" id="sidebarOverlay"></div>
 
         {{-- SIDEBAR --}}
         <aside
             id="sidebar"
-            class="w-64 bg-white shadow-lg flex flex-col fixed h-screen overflow-y-auto z-[1000]
+            class="w-64 bg-white shadow-lg flex flex-col fixed left-0 top-0 h-screen overflow-y-auto z-[1000]
                    transition-transform duration-300 -translate-x-full lg:translate-x-0">
 
             {{-- Logo --}}
@@ -50,6 +70,7 @@
 
             {{-- MENU --}}
             <nav class="p-4 flex-1">
+
                 {{-- Beranda --}}
                 <div class="mb-1">
                     <a href="{{ route('admin.dashboard') }}"
@@ -216,11 +237,40 @@
                     </div>
                 </div>
             </nav>
+
+            {{-- Logout Button (seperti siswa) --}}
+            <div class="p-4 border-t border-gray-200">
+                <form action="{{ route('logout') }}" method="POST">
+                    @csrf
+                    <button type="submit"
+                            class="flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 text-red-600 hover:bg-red-50 w-full">
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd"
+                                  d="M3 3a1 1 0 00-1 1v12a1 1 0 102 0V4a1 1 0 00-1-1zm10.293 9.293a1 1 0 001.414 1.414l3-3a1 1 0 000-1.414l-3-3a1 1 0 10-1.414 1.414L14.586 9H7a1 1 0 100 2h7.586l-1.293 1.293z"
+                                  clip-rule="evenodd"></path>
+                        </svg>
+                        <span>Logout</span>
+                    </button>
+                </form>
+            </div>
         </aside>
 
         {{-- MAIN CONTENT --}}
-        <main class="flex-1 ml-0 lg:ml-64 transition-all duration-300">
-            <div class="p-6 lg:p-10">
+        <main class="flex-1 ml-0 lg:ml-64 transition-all duration-300 min-w-0 w-full">
+
+            {{-- ✅ Mobile Header (INI YANG KURANG DI LAYOUTMU) --}}
+            <div class="lg:hidden bg-white shadow-sm p-4 sticky top-0 z-50 flex items-center justify-between">
+                <button id="hamburgerBtn" class="text-gray-600 hover:text-[#295A60]">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                              d="M4 6h16M4 12h16M4 18h16"></path>
+                    </svg>
+                </button>
+                <span class="font-semibold text-gray-800">Jurusan PPLG</span>
+                <div class="w-6"></div>
+            </div>
+
+            <div class="p-6 lg:p-10 min-w-0">
                 @yield('content')
             </div>
         </main>
@@ -228,14 +278,18 @@
 
     <script>
         // Toggle sidebar (mobile)
-        document.getElementById('hamburgerBtn')?.addEventListener('click', () => {
-            document.getElementById('sidebar').classList.toggle('-translate-x-full');
-            document.getElementById('sidebarOverlay').classList.toggle('hidden');
+        const hamburger = document.getElementById('hamburgerBtn');
+        const sidebar   = document.getElementById('sidebar');
+        const overlay   = document.getElementById('sidebarOverlay');
+
+        hamburger?.addEventListener('click', () => {
+            sidebar.classList.toggle('-translate-x-full');
+            overlay.classList.toggle('hidden');
         });
 
-        document.getElementById('sidebarOverlay')?.addEventListener('click', () => {
-            document.getElementById('sidebar').classList.add('-translate-x-full');
-            document.getElementById('sidebarOverlay').classList.add('hidden');
+        overlay?.addEventListener('click', () => {
+            sidebar.classList.add('-translate-x-full');
+            overlay.classList.add('hidden');
         });
 
         // Kelola konten dropdown
@@ -258,5 +312,7 @@
     </script>
 
     @stack('scripts')
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
 </body>
 </html>

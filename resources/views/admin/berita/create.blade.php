@@ -5,24 +5,34 @@
 @push('styles')
 <link href="https://cdn.quilljs.com/1.3.6/quill.snow.css" rel="stylesheet">
 <style>
-    .ql-editor { min-height: 150px; max-height: 300px; overflow-y: auto; }
+    .ql-editor { min-height: 180px; max-height: 360px; overflow-y: auto; }
     .ql-container { font-size: 14px; }
+
+    /* preview typography (samain show) */
+    .content-prose p { margin: 0 0 18px 0; }
+    .content-prose strong { font-weight: 700; }
+    .content-prose em { font-style: italic; }
+    .content-prose ul, .content-prose ol { padding-left: 1.25rem; margin: 0 0 18px 0; }
+    .content-prose li { margin: 6px 0; }
 </style>
 @endpush
 
 @section('content')
 <div class="max-w-4xl mx-auto px-6 py-8">
 
+    {{-- Header --}}
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-gray-900">Tambah Data Berita</h1>
     </div>
 
+    {{-- Error --}}
     @if(session('error'))
         <div class="mb-6 bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg">
             {{ session('error') }}
         </div>
     @endif
 
+    {{-- Back --}}
     <div class="mb-6">
         <a href="{{ route('admin.berita.index') }}"
            class="inline-flex items-center px-5 py-2.5 bg-teal-700 text-white text-sm font-medium rounded-lg hover:bg-teal-800 transition-colors">
@@ -38,10 +48,12 @@
               id="beritaForm">
             @csrf
 
+            {{-- Judul --}}
             <div>
                 <label class="block text-sm font-medium text-gray-400 mb-2">Judul</label>
                 <input type="text"
                        name="title"
+                       id="titleInput"
                        value="{{ old('title') }}"
                        class="w-full px-4 py-3 rounded-lg border border-gray-300 focus:border-teal-500 focus:ring-2 focus:ring-teal-200 transition-colors"
                        placeholder="Masukkan judul berita..."
@@ -51,43 +63,23 @@
                 @enderror
             </div>
 
-            {{-- Deskripsi 1 (WAJIB) --}}
+            {{-- Deskripsi --}}
             <div>
-                <label class="block text-sm font-medium text-gray-400 mb-2">Deskripsi 1 (paragraf pembuka)</label>
-                <div id="editor1" class="bg-white rounded-lg border border-gray-300"></div>
+                <label class="block text-sm font-medium text-gray-400 mb-2">Deskripsi Berita</label>
+                <div id="editor" class="bg-white rounded-lg border border-gray-300"></div>
+                <textarea name="description" id="description" class="hidden" aria-hidden="true">{{ old('description') }}</textarea>
 
-                {{-- ❌ jangan required di hidden textarea --}}
-                <textarea name="description_1" id="description_1" class="hidden" aria-hidden="true">{{ old('description_1') }}</textarea>
-
-                @error('description_1')
+                @error('description')
                     <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                 @enderror
 
-                <p id="desc1ClientError" class="hidden text-xs text-red-500 mt-1">Deskripsi 1 wajib diisi.</p>
-            </div>
-
-            {{-- Deskripsi 2 --}}
-            <div>
-                <label class="block text-sm font-medium text-gray-400 mb-2">Deskripsi 2 (paragraf tengah, opsional)</label>
-                <div id="editor2" class="bg-white rounded-lg border border-gray-300"></div>
-                <textarea name="description_2" id="description_2" class="hidden" aria-hidden="true">{{ old('description_2') }}</textarea>
-                @error('description_2')
-                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                @enderror
-            </div>
-
-            {{-- Deskripsi 3 --}}
-            <div>
-                <label class="block text-sm font-medium text-gray-400 mb-2">Deskripsi 3 (paragraf penutup, opsional)</label>
-                <div id="editor3" class="bg-white rounded-lg border border-gray-300"></div>
-                <textarea name="description_3" id="description_3" class="hidden" aria-hidden="true">{{ old('description_3') }}</textarea>
-                @error('description_3')
-                    <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
-                @enderror
+                <p id="descClientError" class="hidden text-xs text-red-500 mt-1">Deskripsi wajib diisi.</p>
             </div>
 
             {{-- Upload Foto --}}
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+                {{-- Landscape --}}
                 <div>
                     <label class="block text-sm font-medium text-gray-400 mb-2">Foto 1 [Landscape]</label>
                     <div class="relative">
@@ -96,12 +88,13 @@
                                id="photoLandscape"
                                accept="image/*"
                                class="hidden"
-                               onchange="previewImage(this, 'previewLandscape')">
+                               onchange="handlePickLandscape(this)">
                         <label for="photoLandscape"
                                class="flex flex-col items-center justify-center w-full h-48 bg-gray-100 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
                             <div id="previewLandscape" class="flex flex-col items-center justify-center w-full h-full">
                                 <svg class="w-12 h-12 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                 </svg>
                                 <p class="text-sm text-gray-500">Klik untuk upload</p>
                                 <p class="text-xs text-gray-400 mt-1">Format: Landscape</p>
@@ -113,6 +106,7 @@
                     @enderror
                 </div>
 
+                {{-- Square --}}
                 <div>
                     <label class="block text-sm font-medium text-gray-400 mb-2">Foto 2 [Square]</label>
                     <div class="relative">
@@ -121,12 +115,13 @@
                                id="photoSquare"
                                accept="image/*"
                                class="hidden"
-                               onchange="previewImage(this, 'previewSquare')">
+                               onchange="handlePickSquare(this)">
                         <label for="photoSquare"
                                class="flex flex-col items-center justify-center w-full h-48 bg-gray-100 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
                             <div id="previewSquare" class="flex flex-col items-center justify-center w-full h-full">
                                 <svg class="w-12 h-12 text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                          d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
                                 </svg>
                                 <p class="text-sm text-gray-500">Klik untuk upload</p>
                                 <p class="text-xs text-gray-400 mt-1">Format: Square</p>
@@ -136,6 +131,49 @@
                     @error('photo_square')
                         <p class="text-xs text-red-500 mt-1">{{ $message }}</p>
                     @enderror
+                </div>
+
+            </div>
+
+            {{-- 🔥 PREVIEW REALTIME (SAMA SEPERTI SHOW) --}}
+            <div class="pt-6 border-t border-gray-200">
+                <h2 class="text-sm font-semibold text-gray-700 mb-3">Preview Realtime</h2>
+
+                <div class="bg-white rounded-xl overflow-hidden border border-gray-200">
+
+                    {{-- HERO --}}
+                    <div class="relative w-full h-[220px] bg-gradient-to-b from-gray-900 via-gray-700 to-gray-500">
+                        <img id="previewHero"
+                             class="w-full h-full object-cover opacity-30 hidden"
+                             alt="Preview Hero">
+
+                        <div class="absolute inset-0 flex items-end">
+                            <div class="px-6 pb-6">
+                                <h3 id="previewTitle" class="text-2xl font-bold text-white">
+                                    Judul berita...
+                                </h3>
+                                <p class="text-gray-100 text-sm mt-1">
+                                    {{ now()->translatedFormat('d F Y') }}
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- CONTENT --}}
+                    <div class="p-6">
+                        <div id="previewTop" class="content-prose text-gray-800 leading-relaxed text-justify"></div>
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-10 mt-8 items-start">
+                            <div id="previewMid" class="content-prose text-gray-800 leading-relaxed text-justify"></div>
+
+                            <div class="rounded-xl overflow-hidden shadow-lg bg-white">
+                                <img id="previewSideImg" class="w-full h-[260px] object-cover hidden" alt="Preview Side">
+                                <div id="previewSideEmpty" class="w-full h-[260px] bg-gray-200"></div>
+                            </div>
+                        </div>
+
+                        <div id="previewRest" class="content-prose text-gray-800 leading-relaxed text-justify mt-8"></div>
+                    </div>
                 </div>
             </div>
 
@@ -167,12 +205,14 @@
                 </div>
             </div>
 
+            {{-- Submit --}}
             <div class="pt-4">
                 <button type="submit"
                         class="w-full py-3.5 bg-teal-700 text-white text-sm font-semibold rounded-lg hover:bg-teal-800 transition-colors shadow-sm">
                     Tambah Data
                 </button>
             </div>
+
         </form>
     </div>
 </div>
@@ -182,57 +222,128 @@
 
 <script>
 const toolbarOptions = [
-  [{ 'header': [1, 2, 3, false] }],
-  ['bold', 'italic', 'underline', 'strike'],
-  [{ 'list': 'ordered'}, { 'list': 'bullet' }],
-  [{ 'align': [] }],
+  [{ header: [1, 2, 3, false] }],
+  ['bold', 'italic', 'underline'],
+  [{ list: 'ordered'}, { list: 'bullet' }],
   ['link'],
   ['clean']
 ];
 
-const quill1 = new Quill('#editor1', { theme: 'snow', modules: { toolbar: toolbarOptions }, placeholder: 'Masukkan deskripsi pertama...' });
-const quill2 = new Quill('#editor2', { theme: 'snow', modules: { toolbar: toolbarOptions }, placeholder: 'Masukkan deskripsi kedua...' });
-const quill3 = new Quill('#editor3', { theme: 'snow', modules: { toolbar: toolbarOptions }, placeholder: 'Masukkan deskripsi penutup...' });
-
-// load old
-const oldDesc1 = document.getElementById('description_1').value;
-const oldDesc2 = document.getElementById('description_2').value;
-const oldDesc3 = document.getElementById('description_3').value;
-if (oldDesc1) quill1.root.innerHTML = oldDesc1;
-if (oldDesc2) quill2.root.innerHTML = oldDesc2;
-if (oldDesc3) quill3.root.innerHTML = oldDesc3;
-
-function isQuillEmpty(quill) {
-  return quill.getText().trim().length === 0;
-}
-
-document.getElementById('beritaForm').addEventListener('submit', function(e) {
-  // sync dulu
-  document.getElementById('description_1').value = quill1.root.innerHTML;
-  document.getElementById('description_2').value = quill2.root.innerHTML;
-  document.getElementById('description_3').value = quill3.root.innerHTML;
-
-  // validate desc1 wajib
-  const err = document.getElementById('desc1ClientError');
-  if (isQuillEmpty(quill1)) {
-    e.preventDefault();
-    err.classList.remove('hidden');
-    quill1.focus();
-    return;
-  }
-  err.classList.add('hidden');
+const quill = new Quill('#editor', {
+  theme: 'snow',
+  modules: { toolbar: toolbarOptions },
+  placeholder: 'Tulis isi berita...'
 });
 
-function previewImage(input, previewId) {
-  const preview = document.getElementById(previewId);
+// ===== split paragraf untuk preview (samain show) =====
+function splitHtmlIntoParts(html) {
+  const wrap = document.createElement('div');
+  wrap.innerHTML = (html || '').trim();
+
+  const ps = Array.from(wrap.querySelectorAll('p'))
+    .filter(p => {
+      const text = (p.textContent || '').replace(/\u00A0/g,' ').trim();
+      const onlyBr = p.innerHTML.replace(/\s/g,'').toLowerCase() === '<br>';
+      return text.length > 0 && !onlyBr;
+    })
+    .map(p => p.outerHTML);
+
+  const top  = ps[0] || '';
+  const mid  = (ps[1] || '') + (ps[2] || '');
+  const rest = ps.length > 3 ? ps.slice(3).join('') : '';
+
+  return { top, mid, rest };
+}
+
+function updatePreviewFromHtml(html) {
+  const { top, mid, rest } = splitHtmlIntoParts(html);
+
+  document.getElementById('previewTop').innerHTML =
+    top || '<p class="text-gray-400 text-sm">Isi berita akan muncul di sini...</p>';
+
+  document.getElementById('previewMid').innerHTML = mid || '';
+  document.getElementById('previewRest').innerHTML = rest || '';
+}
+
+function updatePreviewText() {
+  const title = document.getElementById('titleInput').value || 'Judul berita...';
+  document.getElementById('previewTitle').textContent = title;
+
+  const html = quill.root.innerHTML.trim();
+  const hasText = quill.getText().trim().length > 0;
+
+  updatePreviewFromHtml(hasText ? html : '');
+}
+
+document.getElementById('titleInput').addEventListener('input', updatePreviewText);
+quill.on('text-change', updatePreviewText);
+
+// ===== preview dropzone kecil (UI upload awal) =====
+function previewImageBox(input, boxId) {
+  const box = document.getElementById(boxId);
   if (input.files && input.files[0]) {
     const reader = new FileReader();
-    reader.onload = function(e) {
-      preview.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover rounded-lg" alt="Preview">`;
-    }
+    reader.onload = (e) => {
+      box.innerHTML = `<img src="${e.target.result}" class="w-full h-full object-cover rounded-lg" alt="Preview">`;
+    };
     reader.readAsDataURL(input.files[0]);
   }
 }
+
+// ===== preview hero/side (SAMAIN show) =====
+function setHeroFromFile(file) {
+  const hero = document.getElementById('previewHero');
+  if (!file) return;
+
+  const r = new FileReader();
+  r.onload = (e) => {
+    hero.src = e.target.result;
+    hero.classList.remove('hidden');
+  };
+  r.readAsDataURL(file);
+}
+
+function setSideFromFile(file) {
+  const img = document.getElementById('previewSideImg');
+  const empty = document.getElementById('previewSideEmpty');
+  if (!file) return;
+
+  const r = new FileReader();
+  r.onload = (e) => {
+    img.src = e.target.result;
+    img.classList.remove('hidden');
+    empty.classList.add('hidden');
+  };
+  r.readAsDataURL(file);
+}
+
+function handlePickLandscape(input) {
+  previewImageBox(input, 'previewLandscape');
+  const file = input.files && input.files[0] ? input.files[0] : null;
+  setHeroFromFile(file);
+}
+
+function handlePickSquare(input) {
+  previewImageBox(input, 'previewSquare');
+  const file = input.files && input.files[0] ? input.files[0] : null;
+  setSideFromFile(file);
+}
+
+// ===== SUBMIT SYNC + VALIDATION =====
+document.getElementById('beritaForm').addEventListener('submit', function(e) {
+  document.getElementById('description').value = quill.root.innerHTML;
+
+  if (quill.getText().trim().length === 0) {
+    e.preventDefault();
+    document.getElementById('descClientError').classList.remove('hidden');
+    quill.focus();
+    return;
+  }
+  document.getElementById('descClientError').classList.add('hidden');
+});
+
+
+updatePreviewText();
 </script>
 @endpush
 @endsection

@@ -10,19 +10,63 @@ use Illuminate\Support\Str;
 
 class ProyekController extends Controller
 {
+    private function findMineOrFail(string|int $idOrSlug): Proyek
+    {
+        return Proyek::where('user_id', auth()->id())
+            ->where(function ($q) use ($idOrSlug) {
+                $q->where('slug', $idOrSlug)->orWhere('id', $idOrSlug);
+            })
+            ->firstOrFail();
+    }
+
+    /**
+     * Buat slug unik (stabil). Dipakai saat judul berubah atau saat create.
+     * $ignoreId dipakai saat update supaya slug milik dirinya sendiri tidak dihitung duplikat.
+     */
+    private function uniqueSlug(string $judul, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($judul);
+        $slug = $base;
+
+        $i = 1;
+        while (
+            Proyek::where('slug', $slug)
+                ->when($ignoreId, fn ($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $base . '-' . $i;
+            $i++;
+        }
+
+        return $slug;
+    }
+
+    private function deletePublicFileIfExists(?string $path): void
+    {
+        if (!$path) return;
+
+        $p = trim((string) $path);
+
+        // normalisasi kalau ada format lama
+        $p = preg_replace('#^/storage/#', '', $p);
+        $p = preg_replace('#^storage/#', '', $p);
+        $p = preg_replace('#^public/#', '', $p);
+
+        if ($p && Storage::disk('public')->exists($p)) {
+            Storage::disk('public')->delete($p);
+        }
+    }
+
     public function index(Request $request)
     {
-        $userId = auth()->id();
+        $query = Proyek::where('user_id', auth()->id());
 
-        $query = Proyek::where('user_id', $userId);
-
-        if ($search = $request->search) {
-            $search = trim($search);
-            $query->where(function ($q) use ($search) {
-                $q->where('nama_siswa', 'like', "%{$search}%")
-                  ->orWhere('kelas', 'like', "%{$search}%")
-                  ->orWhere('nis', 'like', "%{$search}%")
-                  ->orWhere('judul', 'like', "%{$search}%");
+        if ($s = trim($request->search ?? '')) {
+            $query->where(function ($q) use ($s) {
+                $q->where('nama_siswa', 'like', "%{$s}%")
+                  ->orWhere('kelas', 'like', "%{$s}%")
+                  ->orWhere('nis', 'like', "%{$s}%")
+                  ->orWhere('judul', 'like', "%{$s}%");
             });
         }
 
@@ -31,126 +75,121 @@ class ProyekController extends Controller
         return view('siswa.proyek.index', compact('proyeks'));
     }
 
+    public function show(string $idOrSlug)
+    {
+        $proyek = $this->findMineOrFail($idOrSlug);
+        return view('siswa.proyek.show', compact('proyek'));
+    }
+
     public function create()
     {
-        return view('siswa.proyek.create');
+        $user = auth()->user();
+
+        $prefill = [
+            'nama_siswa' => $user->nama ?? '',
+            'kelas'      => $user->kelas ?? '',
+            'nis'        => $user->username ?? ($user->nis ?? ''),
+        ];
+
+        return view('siswa.proyek.create', compact('prefill'));
     }
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'judul'             => 'required|string|max:255',
-            'nama_siswa'        => 'required|string|max:255',
-            'kelas'             => 'required|string|max:50',
-            'nis'               => 'required|string|max:50',
-            'deskripsi_singkat' => 'nullable|string|max:255',
-            'deskripsi'         => 'nullable|string',
-            'link_demo'         => 'nullable|url',
-            'thumbnail'         => 'nullable|image|max:2048',
+        $user = auth()->user();
+
+        $data = $request->validate([
+            'judul'             => ['required', 'string', 'max:255'],
+            'deskripsi_singkat' => ['nullable', 'string', 'max:255'],
+            'deskripsi'         => ['nullable', 'string'],
+            'link_demo'         => ['nullable', 'url'],
+            'thumbnail'         => ['nullable', 'image', 'max:2048'],
         ]);
 
-        $validated['user_id'] = auth()->id();
-        $validated['slug'] = Str::slug($validated['judul']) . '-' . uniqid();
+        $data['nama_siswa'] = $user->nama ?? '';
+        $data['kelas']      = $user->kelas ?? '';
+        $data['nis']        = $user->username ?? ($user->nis ?? '');
+        $data['user_id']    = $user->id;
 
-        // ✅ keamanan: siswa upload selalu pending & tidak publish
-        $validated['status'] = 'pending';
-        $validated['is_published'] = 0;
+        // ✅ slug unik, stabil
+        $data['slug'] = $this->uniqueSlug($data['judul']);
+
+        // ✅ default: butuh verifikasi admin
+        $data['status'] = 'pending';
+        $data['is_published'] = 0;
 
         if ($request->hasFile('thumbnail')) {
-            $validated['thumbnail'] = $request->file('thumbnail')->store('proyek_thumbnails', 'public');
+            $data['thumbnail'] = $request->file('thumbnail')->store('proyek_thumbnails', 'public');
         }
 
-        Proyek::create($validated);
+        Proyek::create($data);
 
         return redirect()->route('siswa.proyek.index')
-            ->with('success', 'Proyek berhasil ditambahkan. Menunggu verifikasi admin.');
+            ->with('success', 'Proyek berhasil dikirim. Menunggu verifikasi admin.');
     }
 
-    public function show($idOrSlug)
+    public function edit(string $idOrSlug)
     {
-        $proyek = Proyek::where('slug', $idOrSlug)
-            ->orWhere('id', $idOrSlug)
-            ->firstOrFail();
+        // ✅ sekarang boleh edit walaupun sudah diterima
+        $proyek = $this->findMineOrFail($idOrSlug);
 
-        if ($proyek->user_id !== auth()->id()) {
-            abort(403);
-        }
+        $user = auth()->user();
 
-        // ✅ siswa boleh lihat detail publik hanya kalau sudah diterima & dipublish
-        if (!($proyek->status === 'diterima' && $proyek->is_published)) {
-            return redirect()->route('siswa.proyek.index')
-                ->with('error', 'Proyek ini belum dipublikasikan (masih menunggu / ditolak).');
-        }
+        $prefill = [
+            'nama_siswa' => $user->nama ?? $proyek->nama_siswa,
+            'kelas'      => $user->kelas ?? $proyek->kelas,
+            'nis'        => $user->username ?? ($user->nis ?? $proyek->nis),
+        ];
 
-        return redirect()->route('proyek.show', $proyek->slug);
+        return view('siswa.proyek.edit', compact('proyek', 'prefill'));
     }
 
-    public function edit($idOrSlug)
+    public function update(Request $request, string $idOrSlug)
     {
-        $proyek = Proyek::where('slug', $idOrSlug)
-            ->orWhere('id', $idOrSlug)
-            ->firstOrFail();
+        $proyek = $this->findMineOrFail($idOrSlug);
 
-        if ($proyek->user_id !== auth()->id()) {
-            abort(403);
-        }
-
-        return view('siswa.proyek.edit', compact('proyek'));
-    }
-
-    public function update(Request $request, $idOrSlug)
-    {
-        $proyek = Proyek::where('slug', $idOrSlug)
-            ->orWhere('id', $idOrSlug)
-            ->firstOrFail();
-
-        if ($proyek->user_id !== auth()->id()) {
-            abort(403);
-        }
-
-        $validated = $request->validate([
-            'judul'             => 'required|string|max:255',
-            'nama_siswa'        => 'required|string|max:255',
-            'kelas'             => 'required|string|max:50',
-            'nis'               => 'required|string|max:50',
-            'deskripsi_singkat' => 'nullable|string|max:255',
-            'deskripsi'         => 'nullable|string',
-            'link_demo'         => 'nullable|url',
-            'thumbnail'         => 'nullable|image|max:2048',
+        $data = $request->validate([
+            'judul'             => ['required', 'string', 'max:255'],
+            'deskripsi_singkat' => ['nullable', 'string', 'max:255'],
+            'deskripsi'         => ['nullable', 'string'],
+            'link_demo'         => ['nullable', 'url'],
+            'thumbnail'         => ['nullable', 'image', 'max:2048'],
         ]);
 
-        // ✅ kalau siswa edit setelah ditolak/diterima: reset jadi pending (opsional tapi umum)
-        // Kalau kamu gak mau reset, hapus blok ini.
-        $validated['status'] = 'pending';
-        $validated['is_published'] = 0;
+        $user = auth()->user();
 
-        if ($request->hasFile('thumbnail')) {
-            if ($proyek->thumbnail && Storage::disk('public')->exists($proyek->thumbnail)) {
-                Storage::disk('public')->delete($proyek->thumbnail);
-            }
-            $validated['thumbnail'] = $request->file('thumbnail')->store('proyek_thumbnails', 'public');
+        
+        $data['nama_siswa'] = $user->nama ?? $proyek->nama_siswa;
+        $data['kelas']      = $user->kelas ?? $proyek->kelas;
+        $data['nis']        = $user->username ?? ($user->nis ?? $proyek->nis);
+
+        // ✅ slug hanya berubah kalau judul berubah
+        if (($proyek->judul ?? '') !== $data['judul']) {
+            $data['slug'] = $this->uniqueSlug($data['judul'], $proyek->id);
         }
 
-        $proyek->update($validated);
+        // ✅ INI KUNCI: setelah edit, wajib verifikasi ulang admin
+        $data['status'] = 'pending';
+        $data['is_published'] = 0;
+
+        // ✅ thumbnail baru: hapus lama, simpan baru
+        if ($request->hasFile('thumbnail')) {
+            $this->deletePublicFileIfExists($proyek->thumbnail);
+            $data['thumbnail'] = $request->file('thumbnail')->store('proyek_thumbnails', 'public');
+        }
+
+        $proyek->update($data);
 
         return redirect()->route('siswa.proyek.index')
-            ->with('success', 'Proyek berhasil diperbarui. Menunggu verifikasi admin.');
+            ->with('success', 'Proyek berhasil diperbarui. Status kembali PENDING dan perlu verifikasi ulang admin.');
     }
 
-    public function destroy($idOrSlug)
+    public function destroy(string $idOrSlug)
     {
-        $proyek = Proyek::where('slug', $idOrSlug)
-            ->orWhere('id', $idOrSlug)
-            ->firstOrFail();
+        
+        $proyek = $this->findMineOrFail($idOrSlug);
 
-        if ($proyek->user_id !== auth()->id()) {
-            abort(403);
-        }
-
-        if ($proyek->thumbnail && Storage::disk('public')->exists($proyek->thumbnail)) {
-            Storage::disk('public')->delete($proyek->thumbnail);
-        }
-
+        $this->deletePublicFileIfExists($proyek->thumbnail);
         $proyek->delete();
 
         return redirect()->route('siswa.proyek.index')

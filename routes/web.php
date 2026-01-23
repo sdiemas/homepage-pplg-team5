@@ -32,6 +32,7 @@ use App\Http\Controllers\Public\ProyekController as PublicProyekController;
 use App\Http\Controllers\Siswa\DashboardController as SiswaDashboardController;
 use App\Http\Controllers\Siswa\ProyekController as SiswaProyekController;
 
+
 // ======================
 // PUBLIC ROUTES
 // ======================
@@ -44,12 +45,15 @@ Route::get('/berita/{slug}', [PublicBeritaController::class, 'show'])->name('ber
 
 Route::get('/gallery', [PublicGalleryController::class, 'index'])->name('gallery');
 
-// PROYEK PUBLIC (detail pakai slug)
 Route::get('/proyek', [PublicProyekController::class, 'index'])->name('proyek.index');
 Route::get('/proyek/{proyek:slug}', [PublicProyekController::class, 'show'])->name('proyek.show');
 
-// AUTH
+
+// ======================
+// AUTH ROUTES
+// ======================
 Auth::routes(['register' => false]);
+
 
 // ======================
 // ADMIN ROUTES
@@ -59,77 +63,121 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function () {
 
-        // /admin → redirect ke /admin/dashboard
+        // redirect /admin -> /admin/dashboard
         Route::get('/', fn () => redirect()->route('admin.dashboard'));
 
-        // Dashboard admin
-        Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+        // dashboard
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])
+            ->name('dashboard');
 
-        // Beranda
+        // beranda admin (CRUD)
         Route::resource('beranda', BerandaController::class)->except(['show']);
 
-        // Profile Admin
+
+        // ======================
+        // PROFILE
+        // ======================
         Route::get('profile', [AdminProfileController::class, 'index'])->name('profile.index');
         Route::get('profile/edit', [AdminProfileController::class, 'edit'])->name('profile.edit');
         Route::put('profile', [AdminProfileController::class, 'update'])->name('profile.update');
 
-        // Staff (Guru)
+
+        // ======================
+        // STAFF (CRUD + EXCEL)
+        // ======================
         Route::resource('staffs', StaffController::class)->except(['show']);
 
-        // Berita
+        Route::get('staffs/export', [StaffController::class, 'export'])
+            ->name('staffs.export');
+
+        Route::post('staffs/import', [StaffController::class, 'import'])
+            ->name('staffs.import');
+
+        // legacy (optional)
+        Route::get('staffs-export', fn () => redirect()->route('admin.staffs.export'))
+            ->name('staffs.export.legacy');
+
+
+        // ======================
+        // BERITA
+        // ======================
         Route::resource('berita', AdminBeritaController::class)
             ->except(['show'])
             ->parameters(['berita' => 'berita']);
 
-        Route::post('berita/{id}/toggle-featured', [AdminBeritaController::class, 'toggleFeatured'])
-            ->name('berita.toggleFeatured');
+        Route::post('berita/{berita}/toggle-featured',
+            [AdminBeritaController::class, 'toggleFeatured']
+        )->name('berita.toggleFeatured');
 
-        // Gallery
+
+        // ======================
+        // GALLERY
+        // ======================
         Route::resource('gallery', AdminGalleryController::class)->except(['show']);
 
-        // PROYEK PENGATURAN
+
+        // ======================
+        // PROYEK
+        // ======================
         Route::get('proyek/pengaturan', [ProyekPengaturanController::class, 'edit'])
             ->name('proyek.pengaturan.edit');
+
         Route::put('proyek/pengaturan', [ProyekPengaturanController::class, 'update'])
             ->name('proyek.pengaturan.update');
 
-        // PROYEK ADMIN CRUD (tanpa show)
         Route::resource('proyek', AdminProyekController::class)->except(['show']);
 
-        // Approve / Reject proyek (POST)
+        Route::get('proyek/{proyek}/preview', [AdminProyekController::class, 'preview'])
+            ->name('proyek.preview');
+
         Route::post('proyek/{proyek}/approve', [AdminProyekController::class, 'approve'])
             ->name('proyek.approve');
+
         Route::post('proyek/{proyek}/reject', [AdminProyekController::class, 'reject'])
             ->name('proyek.reject');
 
-        // USER MANAGEMENT
+
+        // ======================
+        // USERS (CRUD + EXCEL)
+        // ======================
         Route::resource('users', UserController::class)->except(['show']);
 
-        Route::get('users-export', [UserController::class, 'export'])
+        Route::get('users/export', [UserController::class, 'export'])
             ->name('users.export');
-        Route::post('users-import', [UserController::class, 'import'])
+
+        Route::post('users/import', [UserController::class, 'import'])
             ->name('users.import');
 
+        // legacy
+        Route::get('users-export', fn () => redirect()->route('admin.users.export'))
+            ->name('users.export.legacy');
+
+        Route::post('users-import', [UserController::class, 'import'])
+            ->name('users.import.legacy');
+
+
+        // ======================
         // KELAS
+        // ======================
         Route::resource('kelas', KelasController::class)->except(['show']);
     });
 
+
 // ======================
-// SISWA ROUTES (✅ dibuat eksplisit agar cocok dengan controller {idOrSlug})
+// SISWA ROUTES
 // ======================
 Route::middleware(['auth', 'role:siswa'])
     ->prefix('siswa')
     ->name('siswa.')
     ->group(function () {
 
-        // /siswa -> redirect ke dashboard
+        // redirect /siswa -> /siswa/dashboard
         Route::get('/', fn () => redirect()->route('siswa.dashboard'));
 
-        // Dashboard siswa
         Route::get('/dashboard', [SiswaDashboardController::class, 'index'])
             ->name('dashboard');
 
-        // Proyek siswa (pakai {idOrSlug} agar bisa ID/slug)
+        // proyek siswa
         Route::get('/proyek', [SiswaProyekController::class, 'index'])
             ->name('proyek.index');
 

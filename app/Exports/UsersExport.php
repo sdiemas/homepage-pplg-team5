@@ -31,7 +31,7 @@ class UsersExport implements FromQuery, WithHeadings, WithMapping
             });
         }
 
-        return $q->latest();
+        return $q->latest(); // pastikan tabel punya created_at, kalau tidak ganti ->orderBy('username')
     }
 
     public function headings(): array
